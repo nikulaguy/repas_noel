@@ -29,10 +29,10 @@
       </div>
     </div>
 
-    <section class="section section-alt" aria-labelledby="families-title">
+    <section class="section section-alt" id="families-section" aria-labelledby="families-title">
       <div class="container">
         <p class="surtitle">Étape 1</p>
-        <h2 id="families-title">Choisissez votre famille</h2>
+        <h2 id="families-title" tabindex="-1">Choisissez votre famille</h2>
         <ul class="family-list" id="families" aria-busy="true">
           <li class="muted">Chargement des familles…</li>
         </ul>
@@ -43,9 +43,18 @@
       <div class="container reading">
         <p class="surtitle">Étape 2</p>
         <h2 id="family-title" tabindex="-1"></h2>
-        <p class="notice">Toute personne disposant du lien peut modifier les réponses. Dépliez une personne, renseignez ses choix, puis enregistrez-la : chaque personne s’enregistre séparément.</p>
+        <p class="notice">Toute personne disposant du lien peut modifier les réponses. Choisissez votre prénom, puis répondez aux questions une par une. Vous pouvez enregistrer à tout moment.</p>
+        <div id="people"></div>
+        <p class="back-row"><button type="button" class="btn btn-secondary" id="back-family">Changer de famille</button></p>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="wizard-section" aria-labelledby="wizard-title" hidden>
+      <div class="container reading">
+        <p class="surtitle">Étape 3</p>
+        <h2 id="wizard-title" tabindex="-1"></h2>
         <p class="status warn" id="unsaved-banner" role="status" aria-live="polite" hidden></p>
-        <form id="family-form" novalidate></form>
+        <div id="wizard"></div>
       </div>
     </section>
   </main>
