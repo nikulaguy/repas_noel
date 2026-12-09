@@ -148,7 +148,7 @@
       var list = people.filter(function (p) { return p.type === t; });
       return list.length ? '<h3>' + label + ' (' + list.length + ')</h3><ul class="family-list people-list">' + list.map(personCard).join('') + '</ul>' : '';
     };
-    $('#family-title').textContent = f.nom + ' : qui êtes-vous ?';
+    $('#family-title').textContent = 'Qui êtes-vous ?';
     var fr = famRow(state.famId) || { appareil: '', qui: '' };
     var appareil = '<fieldset class="group appareil" id="appareil-group"><legend class="group-title">Appareil à raclette</legend>' +
       '<p class="help">Une personne de la famille peut-elle en apporter un ? Ce choix s’enregistre automatiquement.</p>' +
