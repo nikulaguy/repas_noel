@@ -27,7 +27,7 @@
       id: p.id, familleId: fid, famille: fnom, prenom: p.prenom, type: p.type,
       moinsDe10: p.moinsDe10 ? 'oui' : 'non', presence: p.presence, raclette: p.raclette,
       typeRaclette: p.typeRaclette, accessoires: p.accessoires, aperoAutre: p.aperoAutre || '', huitres: p.huitres, foieGras: p.foieGras,
-      saumon: p.saumon, apero: p.apero, dessert: p.dessert, dessertAutre: p.dessertAutre,
+      saumon: p.saumon, apero: p.apero, vin: p.vin, dessert: p.dessert, dessertAutre: p.dessertAutre,
       ajoute: p.ajoute ? 'oui' : 'non', maj: new Date().toISOString()
     };
   }
@@ -83,14 +83,14 @@
 
   var PRESENCE_LABEL = { '': 'À renseigner', oui: 'Présent', non: 'Absent', incertain: 'Pas encore sûr' };
   var LABEL = { presence: 'Présence', raclette: 'Raclette', types: 'Types', acc: 'Accessoires', huitres: 'Huîtres', foie: 'Foie gras',
-    saumon: 'Saumon', apero: 'Apéro', dessert: 'Dessert', recap: 'Récapitulatif' };
+    saumon: 'Saumon', apero: 'Apéro', vin: 'Vin', dessert: 'Dessert', recap: 'Récapitulatif' };
   var RADIO = ['presence', 'raclette', 'huitres', 'foie', 'saumon'];
   var ANS_KEY = 'noel-ans-v1-';
 
   function titleOf(k, p) {
     return ({ presence: 'Présence de ' + p.prenom, raclette: 'Raclette : quelle portion ?', types: 'Raclette : quels types ?',
       acc: 'Raclette : quels accessoires ?', huitres: 'Huîtres : combien ?', foie: 'Foie gras : en voulez-vous ?',
-      saumon: 'Saumon : en voulez-vous ?', apero: 'Apéro : quelles boissons ?', dessert: 'Dessert : quels choix ?',
+      saumon: 'Saumon : en voulez-vous ?', apero: 'Apéro : quelles boissons ?', vin: 'Vin au repas : quels choix ?', dessert: 'Dessert : quels choix ?',
       recap: 'Récapitulatif de ' + p.prenom })[k];
   }
 
@@ -205,15 +205,15 @@
     if (r) {
       a = { presence: r.presence || '', raclette: r.raclette || 'aucune', types: (r.typeRaclette || []).slice(), acc: (r.accessoires || []).slice(),
         huitres: String(Number(r.huitres) || 0), foie: Number(r.foieGras) > 0 ? 'oui' : 'non', saumon: r.saumon || 'non',
-        apero: (r.apero || []).slice(), dessert: (r.dessert || []).slice(), autre: r.dessertAutre || '', aperoAutre: r.aperoAutre || '' };
+        apero: (r.apero || []).slice(), vin: (r.vin || []).slice(), dessert: (r.dessert || []).slice(), autre: r.dessertAutre || '', aperoAutre: r.aperoAutre || '' };
     } else {
       a = { presence: p.presenceAConfirmer ? 'incertain' : '', raclette: '', types: [], acc: [], huitres: '', foie: '', saumon: '',
-        apero: [], dessert: [], autre: '', aperoAutre: '' };
+        apero: [], vin: [], dessert: [], autre: '', aperoAutre: '' };
     }
     var ans = {};
     if (r) {
       var stored = loadAns(p.id);
-      ['presence', 'raclette', 'types', 'acc', 'huitres', 'foie', 'saumon', 'apero', 'dessert'].forEach(function (k) {
+      ['presence', 'raclette', 'types', 'acc', 'huitres', 'foie', 'saumon', 'apero', 'vin', 'dessert'].forEach(function (k) {
         if (!stored || stored.indexOf(k) >= 0) { ans[k] = true; } else if (RADIO.indexOf(k) >= 0 && k !== 'presence') { a[k] = ''; }
       });
     }
@@ -226,7 +226,7 @@
     if (a.presence === 'non') { return ['presence', 'recap']; }
     var s = ['presence', 'raclette'];
     if (a.raclette && a.raclette !== 'aucune') { s.push('types', 'acc'); }
-    return s.concat(['huitres', 'foie', 'saumon', 'apero', 'dessert', 'recap']);
+    return s.concat(['huitres', 'foie', 'saumon', 'apero', 'vin', 'dessert', 'recap']);
   }
   function isAnswered(w, k) {
     if (k === 'recap') { return true; }
@@ -246,7 +246,7 @@
       huitres: off ? 0 : (Number(a.huitres) || 0),
       foieGras: off ? 0 : (a.foie === 'oui' ? 1 : 0),
       saumon: off ? 'non' : (a.saumon || 'non'),
-      apero: off ? [] : a.apero, aperoAutre: off ? '' : (a.aperoAutre || '').trim(), dessert: off ? [] : a.dessert, dessertAutre: off ? '' : (a.autre || '').trim()
+      apero: off ? [] : a.apero, vin: off ? [] : a.vin, aperoAutre: off ? '' : (a.aperoAutre || '').trim(), dessert: off ? [] : a.dessert, dessertAutre: off ? '' : (a.autre || '').trim()
     };
   }
 
@@ -263,6 +263,7 @@
       case 'foie': return a.foie === 'oui' ? 'Oui' : 'Non';
       case 'saumon': return a.saumon === 'oui' ? 'Oui' : 'Non';
       case 'apero': return list(a.apero.concat(a.aperoAutre ? [a.aperoAutre] : []));
+      case 'vin': return list(a.vin);
       case 'dessert': return list(a.dessert.concat(a.autre ? [a.autre] : []));
     }
     return '';
@@ -305,6 +306,9 @@
         h = '<p class="help">Plusieurs choix possibles, sans quantité.</p>' + multi('apero', m.apero.boissons) +
           '<fieldset class="subgroup"><legend>Softs</legend>' + multi('apero', m.apero.softs) + '</fieldset>' +
           '<div class="field"><label for="q-apero-autre">Autre boisson, précisez</label><input type="text" id="q-apero-autre" data-k="aperoAutre" maxlength="120" autocomplete="off" value="' + esc(a.aperoAutre) + '"></div>';
+        break;
+      case 'vin':
+        h = '<p class="help">Plusieurs choix possibles, sans quantité. Ne rien cocher si vous ne voulez pas de vin.</p>' + multi('vin', m.vin);
         break;
       case 'dessert':
         h = '<p class="help">Plusieurs choix possibles.</p>' + multi('dessert', m.dessert) +
@@ -349,7 +353,7 @@
 
   function step(delta) {
     var w = state.wiz, steps = stepsOf(w.a), i = steps.indexOf(w.step);
-    if (delta > 0 && ['types', 'acc', 'apero', 'dessert'].indexOf(w.step) >= 0 && !w.ans[w.step]) { w.ans[w.step] = true; persistAns(w); }
+    if (delta > 0 && ['types', 'acc', 'apero', 'vin', 'dessert'].indexOf(w.step) >= 0 && !w.ans[w.step]) { w.ans[w.step] = true; persistAns(w); }
     goStep(steps[Math.max(0, Math.min(steps.length - 1, i + delta))]);
   }
 

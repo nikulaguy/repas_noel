@@ -106,7 +106,7 @@
       }
       html += '<div class="table-wrap" tabindex="0" role="region" aria-label="Réponses de ' + esc(f.nom) + '"><table>' +
         '<thead><tr><th scope="col">Prénom</th><th scope="col">Présence</th><th scope="col">Raclette</th><th scope="col" class="num">Huîtres</th>' +
-        '<th scope="col">Foie gras</th><th scope="col">Saumon</th><th scope="col">Apéro</th><th scope="col">Dessert</th><th scope="col">Mis à jour</th></tr></thead><tbody>';
+        '<th scope="col">Foie gras</th><th scope="col">Saumon</th><th scope="col">Apéro</th><th scope="col">Vin</th><th scope="col">Dessert</th><th scope="col">Mis à jour</th></tr></thead><tbody>';
       shown.forEach(function (p) {
         var r = rowOf(p.id), s = statusOf(p);
         var type = p.type === 'enfant' ? ' <span class="na">(enfant)</span>' : '';
@@ -114,12 +114,12 @@
         var na = function (t) { return '<td class="na">' + t + '</td>'; };
         html += '<tr><th scope="row">' + esc(p.prenom) + type + '</th><td>' + pill + '</td>';
         if (!r) {
-          html += '<td class="na" colspan="6">Pas de réponse enregistrée</td><td></td>';
+          html += '<td class="na" colspan="7">Pas de réponse enregistrée</td><td></td>';
         } else if (r.presence === 'non') {
-          html += '<td class="na" colspan="6">Sans objet</td><td>' + esc(fmtDate(parseMaj(r.maj))) + '</td>';
+          html += '<td class="na" colspan="7">Sans objet</td><td>' + esc(fmtDate(parseMaj(r.maj))) + '</td>';
         } else {
           html += '<td>' + esc(raclette(r)) + '</td><td class="num">' + (Number(r.huitres) || 0) + '</td><td>' + (Number(r.foieGras) > 0 ? 'Oui' : 'Non') + '</td>' +
-            '<td>' + (r.saumon === 'oui' ? 'Oui' : 'Non') + '</td><td>' + esc(aperoText(r)) + '</td><td>' + esc(dessertText(r)) + '</td><td>' + esc(fmtDate(parseMaj(r.maj))) + '</td>';
+            '<td>' + (r.saumon === 'oui' ? 'Oui' : 'Non') + '</td><td>' + esc(aperoText(r)) + '</td><td>' + esc((r.vin || []).length ? r.vin.join(', ') : 'Aucun') + '</td><td>' + esc(dessertText(r)) + '</td><td>' + esc(fmtDate(parseMaj(r.maj))) + '</td>';
         }
         html += '</tr>';
       });
@@ -132,7 +132,7 @@
   /* Onglet Courses */
 
   function aggregate(includeUncertain) {
-    var a = { n: 0, petite: 0, grosse: 0, g: 0, types: {}, acc: {}, h6: 0, h12: 0, huitres: 0, foie: 0, saumon: 0, apero: {}, dessert: {}, aperoAutre: [], dessertAutre: [] };
+    var a = { n: 0, petite: 0, grosse: 0, g: 0, types: {}, acc: {}, h6: 0, h12: 0, huitres: 0, foie: 0, saumon: 0, apero: {}, vin: {}, dessert: {}, aperoAutre: [], dessertAutre: [] };
     var inc = function (o, k) { o[k] = (o[k] || 0) + 1; };
     state.guests.familles.forEach(function (f) {
       peopleOf(f).forEach(function (p) {
@@ -153,6 +153,7 @@
         if (Number(r.foieGras) > 0) { a.foie++; }
         if (r.saumon === 'oui') { a.saumon++; }
         (r.apero || []).forEach(function (t) { inc(a.apero, t); });
+        (r.vin || []).forEach(function (t) { inc(a.vin, t); });
         (r.dessert || []).forEach(function (t) { inc(a.dessert, t); });
         var who = p.prenom + ', ' + f.nom + (r.presence === 'incertain' ? ', pas encore sûr' : '');
         if (r.aperoAutre) { a.aperoAutre.push(r.aperoAutre + ' (' + who + ')'); }
@@ -183,6 +184,7 @@
     add('Foie gras', [line('Personnes qui en veulent', 'personnes', c.foie, p.foie)]);
     add('Saumon', [line('Personnes qui en veulent', 'personnes', c.saumon, p.saumon)]);
     add('Apéro', each(m.apero.boissons.concat(m.apero.softs), 'apero'));
+    add('Vin au repas', each(m.vin, 'vin'));
     add('Desserts', each(m.dessert, 'dessert'));
     return { cats: cats, c: c, p: p };
   }
@@ -264,13 +266,13 @@
   }
 
   function exportAnswers() {
-    var rows = [['Famille', 'Prénom', 'Type', 'Présence', 'Raclette', 'Types', 'Accessoires', 'Huîtres', 'Foie gras', 'Saumon', 'Apéro', 'Autre boisson', 'Dessert', 'Autre dessert', 'Mis à jour']];
+    var rows = [['Famille', 'Prénom', 'Type', 'Présence', 'Raclette', 'Types', 'Accessoires', 'Huîtres', 'Foie gras', 'Saumon', 'Apéro', 'Autre boisson', 'Vin', 'Dessert', 'Autre dessert', 'Mis à jour']];
     state.guests.familles.forEach(function (f) {
       peopleOf(f).forEach(function (p) {
         var r = rowOf(p.id), s = statusOf(p);
         if (!r) { rows.push([f.nom, p.prenom, p.type, PRES.none]); return; }
         rows.push([f.nom, p.prenom, p.type, PRES[s], r.raclette, list(r.typeRaclette), list(r.accessoires), r.huitres, Number(r.foieGras) > 0 ? 'Oui' : 'Non', r.saumon,
-          list(r.apero), r.aperoAutre || '', list(r.dessert), r.dessertAutre || '', fmtDate(parseMaj(r.maj))]);
+          list(r.apero), r.aperoAutre || '', list(r.vin || []), list(r.dessert), r.dessertAutre || '', fmtDate(parseMaj(r.maj))]);
       });
     });
     download('reponses-noel-' + today() + '.csv', rows);

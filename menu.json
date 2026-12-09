@@ -1,23 +1,81 @@
 {
-  "deadline": { "iso": "2026-12-13", "label": "13 décembre" },
+  "deadline": {
+    "iso": "2026-12-13",
+    "label": "13 décembre"
+  },
   "raclette": {
     "portions": [
-      { "value": "aucune", "label": "Pas de raclette" },
-      { "value": "100 g", "label": "Petite portion (100 g)" },
-      { "value": "200 g", "label": "Grosse portion (200 g)" }
+      {
+        "value": "aucune",
+        "label": "Pas de raclette"
+      },
+      {
+        "value": "100 g",
+        "label": "Petite portion (100 g)"
+      },
+      {
+        "value": "200 g",
+        "label": "Grosse portion (200 g)"
+      }
     ],
-    "types": ["Nature", "Fumée", "Poivre", "Truffe"],
-    "accessoires": ["Jambon blanc", "Jambon cru", "Copa", "Viande des Grisons", "Rosette", "Cornichon", "Speck", "Œuf"]
+    "types": [
+      "Nature",
+      "Fumée",
+      "Poivre",
+      "Truffe"
+    ],
+    "accessoires": [
+      "Jambon blanc",
+      "Jambon cru",
+      "Copa",
+      "Viande des Grisons",
+      "Rosette",
+      "Cornichon",
+      "Speck",
+      "Œuf"
+    ]
   },
   "huitres": [
-    { "value": 0, "label": "Aucune" },
-    { "value": 6, "label": "6" },
-    { "value": 12, "label": "12" }
+    {
+      "value": 0,
+      "label": "Aucune"
+    },
+    {
+      "value": 6,
+      "label": "6"
+    },
+    {
+      "value": 12,
+      "label": "12"
+    }
   ],
-  "foieGras": { "max": 20 },
-  "apero": {
-    "boissons": ["Kir", "Soupe champenoise", "Ti Punch"],
-    "softs": ["Coca", "Ice Tea", "Schweppes Agrumes", "Oasis Tropical"]
+  "foieGras": {
+    "max": 20
   },
-  "dessert": ["Mandarine", "Litchi", "Mousse au chocolat", "Financier"]
+  "apero": {
+    "boissons": [
+      "Kir",
+      "Soupe champenoise",
+      "Ti Punch",
+      "Rosé"
+    ],
+    "softs": [
+      "Coca",
+      "Ice Tea",
+      "Schweppes Agrumes",
+      "Oasis Tropical",
+      "Eau pétillante"
+    ]
+  },
+  "dessert": [
+    "Mandarine",
+    "Litchi",
+    "Mousse au chocolat",
+    "Financier"
+  ],
+  "vin": [
+    "Rouge",
+    "Blanc",
+    "Rosé"
+  ]
 }

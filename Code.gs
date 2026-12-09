@@ -14,7 +14,7 @@ var TOT = 'Totaux';
 
 var REP_HEAD = ['id', 'familleId', 'famille', 'prenom', 'type', 'moinsDe10', 'presence', 'raclette',
   'typeRaclette', 'accessoires', 'huitres', 'foieGras', 'saumon', 'apero', 'dessert', 'dessertAutre',
-  'ajoute', 'maj', 'aperoAutre'];
+  'ajoute', 'maj', 'aperoAutre', 'vin'];
 var FAM_HEAD = ['familleId', 'famille', 'appareil', 'qui', 'maj'];
 
 var ALLOWED = {
@@ -24,7 +24,8 @@ var ALLOWED = {
   accessoires: ['Jambon blanc', 'Jambon cru', 'Copa', 'Viande des Grisons', 'Rosette', 'Cornichon', 'Speck', 'Œuf'],
   huitres: [0, 6, 12],
   saumon: ['oui', 'non'],
-  apero: ['Kir', 'Soupe champenoise', 'Ti Punch', 'Coca', 'Ice Tea', 'Schweppes Agrumes', 'Oasis Tropical'],
+  apero: ['Kir', 'Soupe champenoise', 'Ti Punch', 'Rosé', 'Coca', 'Ice Tea', 'Schweppes Agrumes', 'Oasis Tropical', 'Eau pétillante'],
+  vin: ['Rouge', 'Blanc', 'Rosé'],
   dessert: ['Mandarine', 'Litchi', 'Mousse au chocolat', 'Financier'],
   type: ['adulte', 'enfant']
 };
@@ -79,6 +80,9 @@ function setup() {
   rows.push(['APÉRO', '']);
   ALLOWED.apero.forEach(function (v) { rows.push([v, cnt('N', '*' + v + '*')]); });
 
+  rows.push(['VIN AU REPAS', '']);
+  ALLOWED.vin.forEach(function (v) { rows.push([v, cnt('T', '*' + v + '*')]); });
+
   rows.push(['DESSERT', '']);
   ALLOWED.dessert.forEach(function (v) { rows.push([v, cnt('O', '*' + v + '*')]); });
   rows.push(['Autre dessert (personnes)', cnt('P', '?*')]);
@@ -118,7 +122,7 @@ function doGet(e) {
           type: String(row[4]), moinsDe10: String(row[5]), presence: String(row[6]), raclette: String(row[7]),
           typeRaclette: list_(row[8]), accessoires: list_(row[9]), huitres: Number(row[10]) || 0,
           foieGras: Number(row[11]) || 0, saumon: String(row[12]), apero: list_(row[13]),
-          dessert: list_(row[14]), dessertAutre: String(row[15]), ajoute: String(row[16]), maj: String(row[17]), aperoAutre: String(row[18] || '')
+          dessert: list_(row[14]), dessertAutre: String(row[15]), ajoute: String(row[16]), maj: String(row[17]), aperoAutre: String(row[18] || ''), vin: list_(row[19])
         });
       });
     }
@@ -184,7 +188,7 @@ function doPost(e) {
         ALLOWED.huitres.indexOf(Number(p.huitres)) >= 0 ? Number(p.huitres) : 0, foie,
         pick_(p.saumon, ALLOWED.saumon, 'non'),
         pickList_(p.apero, ALLOWED.apero), pickList_(p.dessert, ALLOWED.dessert), clean_(p.dessertAutre, 120),
-        p.ajoute ? 'oui' : 'non', now, clean_(p.aperoAutre, 120)
+        p.ajoute ? 'oui' : 'non', now, clean_(p.aperoAutre, 120), pickList_(p.vin, ALLOWED.vin)
       ];
       if (index[id]) {
         rep.getRange(index[id], 1, 1, REP_HEAD.length).setValues([row]);
