@@ -31,7 +31,6 @@
 
     <section class="section section-alt" id="families-section" aria-labelledby="families-title">
       <div class="container">
-        <p class="surtitle">Étape 1</p>
         <h2 id="families-title" tabindex="-1">Choisissez votre famille</h2>
         <ul class="family-list" id="families" aria-busy="true">
           <li class="muted">Chargement des familles…</li>
@@ -41,29 +40,33 @@
 
     <section class="section" id="family-section" aria-labelledby="family-title" hidden>
       <div class="container reading">
-        <p class="surtitle">Étape 2</p>
+        <p class="back-row"><button type="button" class="btn btn-secondary" id="back-family">Changer de famille</button></p>
         <h2 id="family-title" tabindex="-1"></h2>
         <p class="notice">Toute personne disposant du lien peut modifier les réponses. Choisissez votre prénom, puis répondez aux questions une par une. Vous pouvez enregistrer à tout moment.</p>
         <div id="people"></div>
-        <p class="back-row"><button type="button" class="btn btn-secondary" id="back-family">Changer de famille</button></p>
       </div>
     </section>
 
-    <section class="section section-alt" id="wizard-section" aria-labelledby="wizard-title" hidden>
-      <div class="container reading">
-        <p class="surtitle">Étape 3</p>
-        <h2 id="wizard-title" tabindex="-1"></h2>
-        <p class="status warn" id="unsaved-banner" role="status" aria-live="polite" hidden></p>
+    <section id="wizard-section" aria-labelledby="wizard-title" hidden>
+      <div class="mini-header" id="mini-header">
+        <div class="container reading mini-inner">
+          <button type="button" class="icon-btn" data-prev aria-label="Question précédente"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <h2 id="wizard-title" tabindex="-1"></h2>
+          <button type="button" class="icon-btn" data-next aria-label="Question suivante"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="container reading wiz-body">
+        <p class="back-row"><button type="button" class="btn btn-secondary" id="back-person">Changer de personne</button></p>
         <div id="wizard"></div>
+      </div>
+      <div class="action-bar" id="action-bar">
+        <div class="container reading action-inner">
+          <button type="button" class="btn btn-secondary" data-save>Enregistrer</button>
+          <button type="button" class="btn btn-primary" data-next>Suivant</button>
+        </div>
       </div>
     </section>
   </main>
-
-  <footer class="footer">
-    <div class="container">
-      <p class="caption">Réponses attendues avant le <span id="deadline-footer">13 décembre</span>.</p>
-    </div>
-  </footer>
 
   <script src="config.js"></script>
   <script src="app.js"></script>

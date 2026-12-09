@@ -83,15 +83,15 @@
 
   var PRESENCE_LABEL = { '': 'À renseigner', oui: 'Présent', non: 'Absent', incertain: 'Pas encore sûr' };
   var LABEL = { presence: 'Présence', raclette: 'Raclette', types: 'Types', acc: 'Accessoires', huitres: 'Huîtres', foie: 'Foie gras',
-    saumon: 'Saumon', apero: 'Apéro', dessert: 'Dessert', appareil: 'Appareil', recap: 'Récapitulatif' };
-  var RADIO = ['presence', 'raclette', 'huitres', 'saumon', 'appareil'];
+    saumon: 'Saumon', apero: 'Apéro', dessert: 'Dessert', recap: 'Récapitulatif' };
+  var RADIO = ['presence', 'raclette', 'huitres', 'saumon'];
   var ANS_KEY = 'noel-ans-v1-';
 
   function titleOf(k, p) {
     return ({ presence: 'Présence de ' + p.prenom, raclette: 'Raclette : quelle portion ?', types: 'Raclette : quels types ?',
       acc: 'Raclette : quels accessoires ?', huitres: 'Huîtres : combien ?', foie: 'Foie gras : combien de tranches ?',
       saumon: 'Saumon : en voulez-vous ?', apero: 'Apéro : quelles boissons ?', dessert: 'Dessert : quels choix ?',
-      appareil: 'Appareil à raclette', recap: 'Récapitulatif de ' + p.prenom })[k];
+      recap: 'Récapitulatif de ' + p.prenom })[k];
   }
 
   /* Vues */
@@ -100,6 +100,7 @@
     $('#families-section').hidden = view !== 'family';
     $('#family-section').hidden = view !== 'people';
     $('#wizard-section').hidden = view !== 'wizard';
+    document.body.classList.toggle('in-wizard', view === 'wizard');
     var h = view === 'family' ? $('#families-title') : view === 'people' ? $('#family-title') : $('#wizard-title');
     h.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -146,7 +147,14 @@
       return list.length ? '<h3>' + label + ' (' + list.length + ')</h3><ul class="family-list people-list">' + list.map(personCard).join('') + '</ul>' : '';
     };
     $('#family-title').textContent = f.nom + ' : qui êtes-vous ?';
-    $('#people').innerHTML = group('adulte', 'Adultes') + group('enfant', 'Enfants') +
+    var fr = famRow(state.famId) || { appareil: '', qui: '' };
+    var appareil = '<fieldset class="group appareil" id="appareil-group"><legend class="group-title">Appareil à raclette</legend>' +
+      '<p class="help">Une personne de la famille peut-elle en apporter un ? Ce choix s’enregistre automatiquement.</p>' +
+      '<div class="choice-row">' + radio('appareil', 'oui', 'Oui', fr.appareil === 'oui') + radio('appareil', 'non', 'Non', fr.appareil === 'non') + '</div>' +
+      '<div class="field" id="qui-wrap"' + (fr.appareil === 'oui' ? '' : ' hidden') + '><label for="qui">Qui l’apporte ?</label>' +
+      '<input type="text" id="qui" maxlength="80" autocomplete="off" value="' + esc(fr.qui) + '"></div>' +
+      '<p class="status" id="appareil-status" role="status" aria-live="polite"></p></fieldset>';
+    $('#people').innerHTML = appareil + group('adulte', 'Adultes') + group('enfant', 'Enfants') +
       '<fieldset class="add-guest"><legend class="group-title">Un invité manque ?</legend><div class="add-row">' +
       '<div class="field"><label for="add-prenom">Prénom</label><input type="text" id="add-prenom" maxlength="60" autocomplete="off"></div>' +
       '<fieldset class="group"><legend class="help">Type</legend><div class="choice-row">' +
@@ -180,7 +188,7 @@
   }
 
   function newWiz(p) {
-    var r = rowOf(p.id), f = famRow(state.famId), a;
+    var r = rowOf(p.id), a;
     if (r) {
       a = { presence: r.presence || '', raclette: r.raclette || 'aucune', types: (r.typeRaclette || []).slice(), acc: (r.accessoires || []).slice(),
         huitres: String(Number(r.huitres) || 0), foie: Number(r.foieGras) || 0, saumon: r.saumon || 'non',
@@ -189,8 +197,6 @@
       a = { presence: p.presenceAConfirmer ? 'incertain' : '', raclette: '', types: [], acc: [], huitres: '', foie: 0, saumon: '',
         apero: [], dessert: [], autre: '' };
     }
-    a.appareil = f ? (f.appareil || '') : '';
-    a.qui = f ? (f.qui || '') : '';
     var ans = {};
     if (r) {
       var stored = loadAns(p.id);
@@ -199,7 +205,6 @@
       });
     }
     if (a.presence) { ans.presence = true; }
-    if (a.appareil) { ans.appareil = true; }
     return { p: p, a: a, ans: ans, step: 'presence', dirty: false };
   }
 
@@ -208,7 +213,7 @@
     if (a.presence === 'non') { return ['presence', 'recap']; }
     var s = ['presence', 'raclette'];
     if (a.raclette && a.raclette !== 'aucune') { s.push('types', 'acc'); }
-    return s.concat(['huitres', 'foie', 'saumon', 'apero', 'dessert', 'appareil', 'recap']);
+    return s.concat(['huitres', 'foie', 'saumon', 'apero', 'dessert', 'recap']);
   }
   function isAnswered(w, k) {
     if (k === 'recap') { return true; }
@@ -246,7 +251,6 @@
       case 'saumon': return a.saumon === 'oui' ? 'Oui' : 'Non';
       case 'apero': return list(a.apero);
       case 'dessert': return list(a.dessert.concat(a.autre ? [a.autre] : []));
-      case 'appareil': return a.appareil === 'oui' ? 'Oui' + (a.qui ? ' : ' + a.qui : '') : 'Non';
     }
     return '';
   }
@@ -295,12 +299,6 @@
         h = '<p class="help">Plusieurs choix possibles.</p>' + multi('dessert', m.dessert) +
           '<div class="field"><label for="q-autre">Autre dessert, précisez</label><input type="text" id="q-autre" data-k="autre" maxlength="120" autocomplete="off" value="' + esc(a.autre) + '"></div>';
         break;
-      case 'appareil':
-        h = '<p class="help">Réponse commune à toute la famille.</p><div class="choice-row">' +
-          radio('q-appareil', 'oui', 'Oui', a.appareil === 'oui', 'appareil') + radio('q-appareil', 'non', 'Non', a.appareil === 'non', 'appareil') + '</div>' +
-          '<div class="field" id="qui-wrap"' + (a.appareil === 'oui' ? '' : ' hidden') + '><label for="q-qui">Qui l’apporte ?</label>' +
-          '<input type="text" id="q-qui" data-k="qui" maxlength="80" autocomplete="off" value="' + esc(a.qui) + '"></div>';
-        break;
       case 'recap':
         h = '<ul class="recap">' + stepsOf(a).filter(function (x) { return x !== 'recap'; }).map(function (x) {
           var ok = isAnswered(w, x);
@@ -314,14 +312,10 @@
 
   function renderNav() {
     var w = state.wiz, steps = stepsOf(w.a), idx = steps.indexOf(w.step);
-    $('#wiz-nav').innerHTML = steps.map(function (k, i) {
-      var st = k === 'recap' ? '' : (isAnswered(w, k) ? 'Répondu' : 'À renseigner');
-      return '<li><button type="button" class="chip" data-go="' + k + '"' + (k === w.step ? ' aria-current="step"' : '') + '>' +
-        '<span class="chip-label">' + (i + 1) + '. ' + esc(LABEL[k]) + '</span>' + (st ? '<span class="chip-state' + (st === 'Répondu' ? ' done' : '') + '">' + st + '</span>' : '') + '</button></li>';
-    }).join('');
-    $('#wiz-progress').textContent = 'Question ' + (idx + 1) + ' sur ' + steps.length;
-    $('[data-prev]').hidden = idx <= 0;
-    $('[data-next]').hidden = idx >= steps.length - 1;
+    var last = idx >= steps.length - 1;
+    $$('[data-prev]').forEach(function (b) { b.disabled = idx <= 0; });
+    $$('#mini-header [data-next]').forEach(function (b) { b.disabled = last; });
+    $$('#action-bar [data-next]').forEach(function (b) { b.hidden = last; });
   }
 
   function renderPanel() {
@@ -329,19 +323,12 @@
     $('#wiz-panel').innerHTML = '<div role="group" aria-labelledby="q-title"><h3 id="q-title" tabindex="-1">' + esc(titleOf(w.step, w.p)) + '</h3>' + panelHTML(w, w.step) + '</div>';
   }
 
-  function refreshBanner() {
-    var w = state.wiz, b = $('#unsaved-banner');
-    var on = !!(w && w.dirty);
-    b.textContent = on ? 'Attention : les réponses de ' + w.p.prenom + ' ne sont pas enregistrées. Utilisez le bouton Enregistrez.' : '';
-    b.hidden = !on;
-  }
-
   function goStep(k, focus) {
     var w = state.wiz;
     if (stepsOf(w.a).indexOf(k) < 0) { k = 'presence'; }
     w.step = k;
     renderNav(); renderPanel();
-    if (focus !== false) { $('#q-title').focus({ preventScroll: true }); $('#wizard-section').scrollIntoView({ block: 'start' }); }
+    if (focus !== false) { $('#q-title').focus({ preventScroll: true }); window.scrollTo(0, 0); }
   }
 
   function step(delta) {
@@ -355,15 +342,8 @@
     var p = familyPeople(f).filter(function (x) { return x.id === id; })[0];
     if (!p) { return; }
     state.wiz = newWiz(p);
-    $('#wizard-title').textContent = 'Questions pour ' + p.prenom + ' (' + f.nom + ')';
-    $('#wizard').innerHTML =
-      '<div class="wiz-head"><p class="help" id="wiz-progress"></p><button type="button" class="btn btn-secondary" data-back>Changer de personne</button></div>' +
-      '<nav aria-label="Questions de ' + esc(p.prenom) + '"><ol class="wiz-nav" id="wiz-nav"></ol></nav>' +
-      '<div id="wiz-panel" class="wiz-panel"></div>' +
-      '<div class="q-actions"><button type="button" class="btn btn-secondary" data-prev>Précédent</button><button type="button" class="btn btn-secondary" data-next>Suivant</button></div>' +
-      '<div class="save-bar"><button type="button" class="btn btn-primary" data-save>Enregistrez ' + esc(p.prenom) + '</button>' +
-      '<div id="wiz-status" class="status" role="status" aria-live="polite"></div></div>';
-    refreshBanner();
+    $('#wizard-title').textContent = p.prenom;
+    $('#wizard').innerHTML = '<div id="wiz-panel" class="wiz-panel"></div><div id="wiz-status" class="status" role="status" aria-live="polite"></div>';
     show('wizard');
     renderNav(); renderPanel();
   }
@@ -385,25 +365,22 @@
     else if (t.type === 'checkbox') { a[k] = $$('input[data-k="' + k + '"]:checked', $('#wiz-panel')).map(function (i) { return i.value; }); }
     else if (k === 'foie') { a.foie = Math.max(0, Math.min(state.menu.foieGras.max, parseInt(t.value, 10) || 0)); }
     else { a[k] = t.value; }
-    if (k === 'appareil') { $('#qui-wrap').hidden = a.appareil !== 'oui'; }
-    if (k !== 'autre' && k !== 'qui') { w.ans[k] = true; } else { w.ans[k === 'autre' ? 'dessert' : 'appareil'] = true; }
+    w.ans[k === 'autre' ? 'dessert' : k] = true;
     persistAns(w);
     w.dirty = true;
-    refreshBanner();
     $('#wiz-status').textContent = '';
     $('#wiz-status').className = 'status';
     renderNav();
   }
 
   function save() {
-    var w = state.wiz, btn = $('[data-save]'), st = $('#wiz-status');
+    var w = state.wiz, btn = $('#action-bar [data-save]'), st = $('#wiz-status');
     if (btn.getAttribute('aria-disabled') === 'true') { return; }
     if (!w.a.presence) {
       say(st, 'Erreur : répondez d’abord à la question sur la présence. <button type="button" class="link" data-go="presence">Aller à la présence</button>', 'error', true);
       return;
     }
     var f = famById(state.famId), payload = { action: 'save', familleId: state.famId, famille: f.nom, people: [collect(w)] };
-    if (w.a.appareil) { payload.appareil = { oui: w.a.appareil, qui: w.a.appareil === 'oui' ? (w.a.qui || '').trim() : '' }; }
     btn.setAttribute('aria-disabled', 'true');
     say(st, 'Enregistrement en cours…', '');
     apiSave(payload)
@@ -411,19 +388,36 @@
       .then(function (data) {
         state.remote = { people: data.people || [], familles: data.familles || [] };
         w.dirty = false;
-        refreshBanner();
-        var miss = missingKeys(w), steps = stepsOf(w.a);
+            var miss = missingKeys(w);
         if (!miss.length) {
           say(st, 'Enregistré à ' + clock() + '. Toutes les réponses sont complètes. Vous pouvez modifier à tout moment.', 'ok');
         } else {
           say(st, 'Enregistré à ' + clock() + ', mais il manque ' + miss.length + (miss.length > 1 ? ' réponses' : ' réponse') + ' :<ul class="miss">' +
-            miss.map(function (k) { return '<li><button type="button" class="link" data-go="' + k + '">Question ' + (steps.indexOf(k) + 1) + ' : ' + esc(LABEL[k]) + '</button></li>'; }).join('') + '</ul>', 'warn', true);
+            miss.map(function (k) { return '<li><button type="button" class="link" data-go="' + k + '">' + esc(LABEL[k]) + '</button></li>'; }).join('') + '</ul>', 'warn', true);
         }
         renderNav();
         renderFamilies();
+        st.scrollIntoView({ block: 'nearest' });
       })
       .catch(function () { say(st, 'Erreur : l’enregistrement a échoué. Vos réponses restent à l’écran, réessayez.', 'error'); })
       .then(function () { btn.removeAttribute('aria-disabled'); });
+  }
+
+  var appSeq = 0;
+  function saveAppareil() {
+    var st = $('#appareil-status'), fid = state.famId, f = famById(fid);
+    var ap = ($('input[name="appareil"]:checked') || {}).value || '';
+    if (!ap) { return; }
+    var qui = ap === 'oui' ? $('#qui').value.trim() : '';
+    var seq = ++appSeq;
+    say(st, 'Enregistrement en cours…', '');
+    apiSave({ action: 'save', familleId: fid, famille: f.nom, people: [], appareil: { oui: ap, qui: qui } })
+      .then(function () {
+        var fr = famRow(fid);
+        if (fr) { fr.appareil = ap; fr.qui = qui; } else { state.remote.familles.push({ familleId: fid, famille: f.nom, appareil: ap, qui: qui, maj: '' }); }
+        if (seq === appSeq) { say(st, 'Enregistré automatiquement à ' + clock() + '.', 'ok'); }
+      })
+      .catch(function () { if (seq === appSeq) { say(st, 'Erreur : l’enregistrement a échoué. Changez le choix pour réessayer.', 'error'); } });
   }
 
   function selectFamily(id) {
@@ -447,7 +441,19 @@
     people.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && e.target.id === 'add-prenom') { e.preventDefault(); addGuest(); }
     });
-    var wz = $('#wizard');
+    $('#back-person').addEventListener('click', function () {
+      if (!leaveOk()) { return; }
+      state.wiz = null; renderPeople(); show('people');
+    });
+    people.addEventListener('change', function (e) {
+      if (e.target.name === 'appareil') { $('#qui-wrap').hidden = e.target.value !== 'oui'; if (e.target.value !== 'oui') { $('#qui').value = ''; } saveAppareil(); }
+      else if (e.target.id === 'qui') { saveAppareil(); }
+    });
+    var quiTimer = null;
+    people.addEventListener('input', function (e) {
+      if (e.target.id === 'qui') { clearTimeout(quiTimer); quiTimer = setTimeout(saveAppareil, 1000); }
+    });
+    var wz = $('#wizard-section');
     wz.addEventListener('change', function (e) { applyInput(e.target); });
     wz.addEventListener('input', function (e) { if (e.target.type === 'text' || e.target.type === 'number') { applyInput(e.target); } });
     wz.addEventListener('click', function (e) {
@@ -464,10 +470,6 @@
       if (t.closest('[data-prev]')) { step(-1); }
       else if (t.closest('[data-next]')) { step(1); }
       else if (t.closest('[data-save]')) { save(); }
-      else if (t.closest('[data-back]')) {
-        if (!leaveOk()) { return; }
-        state.wiz = null; refreshBanner(); renderPeople(); show('people');
-      }
     });
     window.addEventListener('beforeunload', function (e) {
       if (state.wiz && state.wiz.dirty) { e.preventDefault(); e.returnValue = ''; }
@@ -487,7 +489,6 @@
     Promise.all([getJSON('menu.json'), getJSON('guests.json')]).then(function (r) {
       state.menu = r[0]; state.guests = r[1];
       $('#deadline').textContent = state.menu.deadline.label;
-      $('#deadline-footer').textContent = state.menu.deadline.label;
       $('#demo-banner').hidden = !!API_URL;
       renderFamilies();
       bind();
