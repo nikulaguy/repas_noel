@@ -109,6 +109,14 @@
     var h = view === 'family' ? $('#families-title') : view === 'people' ? $('#family-title') : $('#wizard-title');
     h.focus({ preventScroll: true });
     window.scrollTo(0, 0);
+    animIn($('#' + (view === 'family' ? 'families' : view === 'people' ? 'family' : 'wizard') + '-section'), 'view-in');
+    animIn($('#hero-sub'), 'view-in');
+  }
+
+  function animIn(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
   }
 
   function leaveOk() {
@@ -335,6 +343,7 @@
     if (stepsOf(w.a).indexOf(k) < 0) { k = 'presence'; }
     w.step = k;
     renderNav(); renderPanel();
+    animIn($('#wiz-panel').firstElementChild, 'step-in');
     if (focus !== false) { $('#q-title').focus({ preventScroll: true }); window.scrollTo(0, 0); }
   }
 
@@ -545,6 +554,28 @@
     d.addEventListener('cancel', function (e) { if (saving) { e.preventDefault(); } });
   }
 
+  /* Écran de chargement : 3 s maximum, puis apparition de la home de haut en bas (1 s maximum) */
+  var loaderStart = performance.now(), loaderDone = false;
+  function endLoader() {
+    var ld = $('#loader');
+    if (loaderDone || !ld) { return; }
+    loaderDone = true;
+    var items = $$('.hero .logo-bar, .hero .surtitle, .hero h1, .hero .subtitle, #load-error:not([hidden]), #demo-banner:not([hidden]), #families-title, #families > li');
+    var step = Math.min(70, 450 / Math.max(1, items.length - 1));
+    items.forEach(function (el, i) { el.style.animationDelay = Math.round(i * step) + 'ms'; el.classList.add('rise'); });
+    document.body.classList.remove('is-loading');
+    ld.classList.add('is-done');
+    setTimeout(function () {
+      ld.remove();
+      items.forEach(function (el) { el.classList.remove('rise'); el.style.animationDelay = ''; });
+    }, 1100);
+  }
+  function loaderReady() {
+    var wait = Math.max(0, Math.min(loaderStart + 1900, 3000) - performance.now());
+    setTimeout(endLoader, wait);
+  }
+  setTimeout(endLoader, Math.max(0, 3000 - performance.now()));
+
   function loadRemote() {
     $('#load-error').hidden = true;
     return apiGet().then(function (data) {
@@ -560,10 +591,11 @@
       $('#demo-banner').hidden = !!API_URL;
       heroHTML = $('#hero-sub').innerHTML;
       bind();
-      return loadRemote();
+      return loadRemote().then(loaderReady);
     }).catch(function (err) {
       var msg = String(err && err.message || err);
       $('#families').innerHTML = '<li class="notice notice-error" role="alert"><p>Le menu n’a pas pu être chargé. Rechargez la page. <span class="caption">(' + esc(msg) + ')</span></p></li>';
+      loaderReady();
     });
   }
 
