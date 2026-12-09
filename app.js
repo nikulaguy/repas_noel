@@ -9,7 +9,7 @@
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
 
-  var state = { menu: null, guests: null, remote: { people: [], familles: [] }, famId: null, dirty: false };
+  var state = { menu: null, guests: null, remote: { people: [], familles: [] }, famId: null };
 
   /* Accès aux données */
 
@@ -130,6 +130,7 @@
     var html = '<details class="person" data-person="' + esc(id) + '" data-prenom="' + esc(p.prenom) + '" data-type="' + esc(p.type) +
       '" data-moins10="' + (p.moinsDe10 ? '1' : '0') + '" data-ajoute="' + (p.ajoute ? '1' : '0') + '">' +
       '<summary><span class="person-name">' + esc(p.prenom) + '</span><span class="person-meta">' + esc(meta.join(' · ')) + '</span>' +
+      '<span class="saved-flag" data-flag>' + (rowOf(id) ? 'Enregistré' : '') + '</span>' +
       '<span class="badge" data-badge data-state="' + esc(a.presence) + '">' + esc(PRESENCE_LABEL[a.presence]) + '</span></summary>' +
       '<div class="person-body">';
 
@@ -175,24 +176,29 @@
       '<div class="field"><label for="' + esc(n('autre')) + '">Autre dessert, précisez</label>' +
       '<input type="text" id="' + esc(n('autre')) + '" name="' + esc(n('autre')) + '" maxlength="120" autocomplete="off" value="' + esc(a.autre) + '"></div></fieldset>';
 
-    html += '</div></div></details>';
+    html += '</div>';
+    html += '<div class="person-actions"><button type="button" class="btn btn-primary" data-save-person>Enregistrez ' + esc(p.prenom) + '</button>' +
+      '<p class="status" data-person-status role="status" aria-live="polite"></p>' +
+      '<p class="status warn" data-warn role="status" aria-live="polite" hidden></p></div>';
+    html += '</div></details>';
     return html;
   }
 
   function renderFamily(famId) {
     var f = famById(famId);
     state.famId = famId;
-    state.dirty = false;
     var people = familyPeople(f);
     var ad = people.filter(function (p) { return p.type === 'adulte'; });
     var en = people.filter(function (p) { return p.type === 'enfant'; });
     var fr = famRow(famId) || { appareil: '', qui: '' };
 
-    var html = '<fieldset class="group"><legend>Appareil à raclette</legend>' +
+    var html = '<fieldset class="group" id="appareil-group"><legend>Appareil à raclette</legend>' +
       '<p class="help">Une personne de la famille peut-elle en apporter un ?</p>' +
       '<div class="choice-row">' + radio('appareil', 'oui', 'Oui', fr.appareil === 'oui') + radio('appareil', 'non', 'Non', fr.appareil === 'non') + '</div>' +
       '<div class="field" id="qui-wrap"' + (fr.appareil === 'oui' ? '' : ' hidden') + '><label for="qui">Qui l’apporte ?</label>' +
-      '<input type="text" id="qui" name="qui" maxlength="80" autocomplete="off" value="' + esc(fr.qui) + '"></div></fieldset>';
+      '<input type="text" id="qui" name="qui" maxlength="80" autocomplete="off" value="' + esc(fr.qui) + '"></div>' +
+      '<div class="person-actions"><button type="button" class="btn btn-primary" data-save-appareil>Enregistrez l\u2019appareil</button>' +
+      '<p class="status" id="appareil-status" role="status" aria-live="polite"></p></div></fieldset>';
 
     html += '<div class="people-block"><h3>Adultes (<span data-count="adulte">' + ad.length + '</span>)</h3><div class="people" data-group="adulte">' +
       ad.map(function (p) { return personHTML(p, answersOf(p)); }).join('') + '</div></div>';
@@ -206,12 +212,10 @@
       '<button type="button" class="btn btn-secondary" id="add-btn">Ajoutez cet invité</button></div>' +
       '<p class="help" id="add-msg" role="status"></p></fieldset>';
 
-    html += '<div class="actions"><button type="submit" class="btn btn-primary" id="save-btn">Enregistrez les choix de la famille</button>' +
-      '<p id="save-status" role="status" aria-live="polite"></p></div>';
-
     var form = $('#family-form');
     form.innerHTML = html;
     form.dataset.family = famId;
+    refreshBanner();
     $('#family-title').textContent = f.nom;
     $('#family-section').hidden = false;
     renderFamilies();
@@ -256,11 +260,48 @@
     };
   }
 
-  function setStatus(msg, kind) {
-    var s = $('#save-status');
-    if (!s) { return; }
-    s.textContent = msg;
-    s.className = kind || '';
+  function say(el, msg, kind) {
+    if (!el) { return; }
+    el.textContent = msg;
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function clock() { return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+  function setFlag(el, text) { var f = $('[data-flag]', el); if (f) { f.textContent = text; } }
+  function markDirty(el) {
+    if (!el) { return; }
+    el.dataset.dirty = '1';
+    setFlag(el, 'Non enregistré');
+    say($('[data-person-status]', el), '', '');
+    refreshBanner();
+  }
+  function anyDirty() { return !!document.querySelector('[data-dirty="1"]'); }
+
+  function missingOf(el) {
+    var p = collectPerson(el), out = [];
+    if (!p.presence) { return ['la présence']; }
+    if (p.presence === 'non') { return out; }
+    if (p.raclette !== 'aucune' && !p.typeRaclette.length) { out.push('le type de raclette'); }
+    if (p.raclette === 'aucune' && !p.huitres && !p.foieGras && p.saumon !== 'oui' && !p.apero.length && !p.dessert.length && !p.dessertAutre) {
+      out.push('aucun choix n\u2019est renseigné (tout est à zéro)');
+    }
+    return out;
+  }
+  function refreshWarn(el) {
+    var w = $('[data-warn]', el), parts = [], prenom = el.dataset.prenom;
+    if (el.dataset.dirty === '1') { parts.push('Attention : les choix de ' + prenom + ' ne sont pas enregistrés.'); }
+    var miss = missingOf(el);
+    if (miss.length) { parts.push('À vérifier : ' + miss.join(', ') + '.'); }
+    w.textContent = parts.join(' ');
+    w.hidden = !parts.length;
+    refreshBanner();
+  }
+  function refreshBanner() {
+    var b = $('#unsaved-banner');
+    var names = $$('[data-person][data-dirty="1"]').map(function (e) { return e.dataset.prenom; });
+    var g = $('#appareil-group');
+    if (g && g.dataset.dirty === '1') { names.push('l\u2019appareil à raclette'); }
+    b.textContent = names.length ? 'Attention : non enregistré pour ' + names.join(', ') + '. Utilisez le bouton Enregistrez de chaque personne.' : '';
+    b.hidden = !names.length;
   }
 
   function slug(s) {
@@ -284,40 +325,64 @@
     count.textContent = String(Number(count.textContent) + 1);
     input.value = '';
     msg.textContent = prenom + ' ajouté. Renseignez ses choix puis enregistrez.';
-    state.dirty = true;
+    markDirty(el);
+    refreshWarn(el);
     var first = el.querySelector('input');
     if (first) { first.focus(); }
   }
 
-  function onSubmit(e) {
-    e.preventDefault();
-    var btn = $('#save-btn');
+  function savePerson(el) {
+    var btn = $('[data-save-person]', el), st = $('[data-person-status]', el);
     if (btn.getAttribute('aria-disabled') === 'true') { return; }
-    var fid = state.famId, f = famById(fid);
-    var people = $$('[data-person]').map(collectPerson).filter(function (p) { return p.presence; });
-    var ap = ($('input[name="appareil"]:checked') || {}).value || '';
-    var payload = { action: 'save', familleId: fid, famille: f.nom, people: people };
-    if (ap) { payload.appareil = { oui: ap, qui: ap === 'oui' ? $('#qui').value.trim() : '' }; }
-    if (!people.length && !ap) {
-      setStatus('Erreur : renseignez au moins une personne ou l’appareil à raclette.', 'error');
+    var p = collectPerson(el);
+    if (!p.presence) {
+      say(st, 'Erreur : indiquez d\u2019abord la présence de ' + p.prenom + '.', 'error');
+      refreshWarn(el);
       return;
     }
+    var f = famById(state.famId);
     btn.setAttribute('aria-disabled', 'true');
-    setStatus('Enregistrement en cours…', '');
-    apiSave(payload).then(function () { return apiGet(); }).then(function (data) {
-      state.remote = { people: data.people || [], familles: data.familles || [] };
-      state.dirty = false;
-      var t = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-      setStatus('Choix enregistrés à ' + t + '. Vous pouvez les modifier à tout moment.', 'ok');
-      renderFamilies();
-    }).catch(function () {
-      setStatus('Erreur : l’enregistrement a échoué. Vos choix sont conservés à l’écran, réessayez.', 'error');
-    }).then(function () { btn.removeAttribute('aria-disabled'); });
+    say(st, 'Enregistrement en cours…', '');
+    apiSave({ action: 'save', familleId: state.famId, famille: f.nom, people: [p] })
+      .then(function () { return apiGet(); })
+      .then(function (data) {
+        state.remote = { people: data.people || [], familles: data.familles || [] };
+        delete el.dataset.dirty;
+        setFlag(el, 'Enregistré');
+        var miss = missingOf(el);
+        say(st, p.prenom + ' est enregistré à ' + clock() + (miss.length ? ', mais à vérifier : ' + miss.join(', ') + '.' : '. Vous pouvez modifier à tout moment.'), miss.length ? 'warn' : 'ok');
+        refreshWarn(el);
+        renderFamilies();
+      })
+      .catch(function () {
+        say(st, 'Erreur : l\u2019enregistrement a échoué. Les choix restent à l\u2019écran, réessayez.', 'error');
+      })
+      .then(function () { btn.removeAttribute('aria-disabled'); });
+  }
+
+  function saveAppareil() {
+    var btn = $('[data-save-appareil]'), st = $('#appareil-status'), grp = $('#appareil-group');
+    if (btn.getAttribute('aria-disabled') === 'true') { return; }
+    var ap = ($('input[name="appareil"]:checked') || {}).value || '';
+    if (!ap) { say(st, 'Erreur : répondez Oui ou Non.', 'error'); return; }
+    var f = famById(state.famId);
+    btn.setAttribute('aria-disabled', 'true');
+    say(st, 'Enregistrement en cours…', '');
+    apiSave({ action: 'save', familleId: state.famId, famille: f.nom, people: [], appareil: { oui: ap, qui: ap === 'oui' ? $('#qui').value.trim() : '' } })
+      .then(function () { return apiGet(); })
+      .then(function (data) {
+        state.remote = { people: data.people || [], familles: data.familles || [] };
+        delete grp.dataset.dirty;
+        say(st, 'Appareil enregistré à ' + clock() + '.', 'ok');
+        refreshBanner();
+      })
+      .catch(function () { say(st, 'Erreur : l\u2019enregistrement a échoué, réessayez.', 'error'); })
+      .then(function () { btn.removeAttribute('aria-disabled'); });
   }
 
   function selectFamily(id) {
     if (id === state.famId) { $('#family-title').focus(); return; }
-    if (state.dirty && !window.confirm('Des modifications ne sont pas enregistrées. Changer de famille quand même ?')) { return; }
+    if (anyDirty() && !window.confirm('Des modifications ne sont pas enregistrées. Changer de famille quand même ?')) { return; }
     renderFamily(id);
     var h = $('#family-title');
     $('#family-section').scrollIntoView({ block: 'start' });
@@ -330,29 +395,40 @@
       if (b) { selectFamily(b.dataset.family); }
     });
     var form = $('#family-form');
-    form.addEventListener('submit', onSubmit);
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    function touch(t) {
+      var person = t.closest('[data-person]');
+      if (person) { markDirty(person); return; }
+      var grp = t.closest('#appareil-group');
+      if (grp) { grp.dataset.dirty = '1'; say($('#appareil-status'), '', ''); refreshBanner(); }
+    }
     form.addEventListener('change', function (e) {
-      state.dirty = true;
       var person = e.target.closest('[data-person]');
       if (person) { syncPerson(person); }
       if (e.target.name === 'appareil') { $('#qui-wrap').hidden = e.target.value !== 'oui'; }
+      touch(e.target);
+      if (person) { refreshWarn(person); }
     });
-    form.addEventListener('input', function () { state.dirty = true; });
+    form.addEventListener('input', function (e) { touch(e.target); });
     form.addEventListener('click', function (e) {
       var step = e.target.closest('[data-step]');
       if (step) {
         var input = step.parentElement.querySelector('input');
         var max = state.menu.foieGras.max;
         input.value = Math.max(0, Math.min(max, (parseInt(input.value, 10) || 0) + Number(step.dataset.step)));
-        state.dirty = true;
+        touch(step);
+        refreshWarn(step.closest('[data-person]'));
       }
+      var sp = e.target.closest('[data-save-person]');
+      if (sp) { savePerson(sp.closest('[data-person]')); }
+      if (e.target.closest('[data-save-appareil]')) { saveAppareil(); }
       if (e.target.id === 'add-btn') { addGuest(); }
     });
     form.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && e.target.id === 'add-prenom') { e.preventDefault(); addGuest(); }
     });
     window.addEventListener('beforeunload', function (e) {
-      if (state.dirty) { e.preventDefault(); e.returnValue = ''; }
+      if (anyDirty()) { e.preventDefault(); e.returnValue = ''; }
     });
     $('#retry').addEventListener('click', loadRemote);
   }

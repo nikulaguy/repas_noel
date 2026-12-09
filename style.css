@@ -134,11 +134,16 @@ input[type="text"], input[type="number"] { font: inherit; color: var(--foregroun
 .add-guest { border: 1px dashed var(--foreground-subtle); border-radius: var(--rounded-lg); padding: var(--base-4); display: grid; gap: var(--base-3); }
 .add-row { display: flex; flex-wrap: wrap; gap: var(--base-4); align-items: end; }
 
-.actions { display: grid; gap: var(--base-3); justify-items: start; }
-#save-status { font-size: 16px; min-height: 24px; }
-#save-status.error { font-weight: 700; border-left: 4px solid var(--brand-primary); padding-left: var(--base-3); }
-#save-status.ok { color: var(--foreground-interactive); font-weight: 500; }
+.person-actions { display: grid; gap: var(--base-3); justify-items: start; }
+.status { font-size: 16px; min-height: 24px; }
+.status:empty { display: none; }
+.status.error, .status.warn { font-weight: 700; border-left: 4px solid var(--brand-primary); padding-left: var(--base-3); }
+.status.ok { color: var(--foreground-interactive); font-weight: 500; }
+.saved-flag { font-size: 14px; font-weight: 500; color: var(--foreground-subtle); }
+.saved-flag:empty { display: none; }
 
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 @media (forced-colors: active) { .choice:has(input:checked), .family-card[aria-current="true"] { border-width: 3px; } }
+
+#unsaved-banner { position: sticky; top: 0; z-index: 5; background: var(--background-default); padding: var(--base-3) var(--base-4); margin: var(--base-4) 0; border: 2px solid var(--brand-primary); border-radius: var(--rounded-lg); }
