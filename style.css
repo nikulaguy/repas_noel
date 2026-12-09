@@ -87,6 +87,8 @@ h2:focus, h3:focus { outline: none; }
 .family-name { font-size: 20px; font-weight: 700; }
 .family-status { color: var(--foreground-subtle); font-size: 16px; }
 .family-status.done { color: var(--foreground-interactive); font-weight: 500; }
+.st-ok { color: #1B6B3A; font-weight: 700; }
+.st-ko { color: #B42318; font-weight: 700; }
 
 /* Form */
 fieldset { border: 0; min-width: 0; }

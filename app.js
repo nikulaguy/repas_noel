@@ -134,11 +134,11 @@
     var r = rowOf(p.id);
     var meta = [p.type === 'enfant' ? 'Enfant' : 'Adulte'];
     if (p.moinsDe10) { meta.push('Moins de 10 ans'); }
-    var st = r ? 'Enregistré : ' + PRESENCE_LABEL[r.presence] : 'À renseigner';
+    var full = r && missingKeys(newWiz(p)).length === 0;
     return '<li><button type="button" class="family-card person-card" data-pick="' + esc(p.id) + '">' +
       '<span class="family-name">' + esc(p.prenom) + '</span>' +
       '<span class="person-meta">' + esc(meta.join(' · ')) + '</span>' +
-      '<span class="family-status' + (r ? ' done' : '') + '">' + esc(st) + '</span></button></li>';
+      '<span class="family-status">' + (r ? 'Enregistré : <span class="' + (full ? 'st-ok' : 'st-ko') + '">' + (full ? 'complet' : 'incomplet') + '</span>' : 'À renseigner') + '</span></button></li>';
   }
 
   function renderPeople() {
