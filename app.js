@@ -99,6 +99,7 @@
   var heroHTML = '';
   function show(view) {
     $('#hero-sub').innerHTML = view === 'people' ? 'Choisissez un prénom et répondez à toutes les questions.' : heroHTML;
+    $('#hero-back').hidden = view !== 'people';
     $('#families-section').hidden = view !== 'family';
     $('#family-section').hidden = view !== 'people';
     $('#wizard-section').hidden = view !== 'wizard';
