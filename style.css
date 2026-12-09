@@ -144,7 +144,8 @@ input[type="text"], input[type="number"] { font: inherit; color: var(--foregroun
 .todo { font-weight: 700; }
 .btn-small { min-height: 48px; padding: var(--base-2) var(--base-4); }
 
-.in-wizard .hero, .in-wizard .banners { display: none; }
+.in-wizard .hero-inner, .in-wizard .banners { display: none; }
+.in-wizard .hero { padding-block: var(--base-2); }
 #wizard-section { background: var(--background-default-alt); min-height: 100vh; display: flex; flex-direction: column; }
 .mini-header { position: sticky; top: 0; z-index: 10; background: var(--background-default); border-bottom: 1px solid var(--border-subtle); }
 .mini-inner { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: var(--base-2); min-height: 64px; }
@@ -190,3 +191,13 @@ dialog::backdrop { background: rgba(60, 60, 86, .65); }
 @keyframes confetti-fall { from { transform: translate3d(0, 0, 0) rotate(0); opacity: 1; } 85% { opacity: 1; } to { transform: translate3d(var(--dx, 0), calc(100vh + 48px), 0) rotate(var(--rot, 540deg)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
 .family-card:active { background: var(--background-subtle); }
+
+/* Logotype */
+.hero { --logo-gap: var(--background-subtle); }
+.logo-bar { margin-bottom: var(--base-4); }
+.logo-link { display: inline-block; line-height: 0; border-radius: var(--rounded-lg); }
+.logo-link .logo { display: block; width: auto; height: 56px; }
+.is-home .logo-link .logo { height: 96px; }
+.in-wizard .logo-bar { margin-bottom: 0; }
+.in-wizard .logo-link .logo { height: 40px; }
+.logo-link:focus-visible { outline: 3px solid var(--brand-primary); outline-offset: 4px; }

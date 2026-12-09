@@ -21,7 +21,7 @@ Toute modification de `Code.gs` demande un nouveau déploiement : Déployer > G�
 | `guests.json` | Familles et invités |
 | `config.js` | URL de l'API Apps Script |
 | `Code.gs` | API de lecture et d'écriture du Sheet |
-| `fonts/` | Reddit Sans auto-hébergée (licence OFL) |
+| `fonts/` | Reddit Sans auto-hébergée (licence OFL). Le logotype (index.html) est un SVG dont les lettres sont des tracés issus de Bowlby One (OFL) et Permanent Marker (Apache 2.0) |
 
 Sans URL dans `config.js`, la page tourne en mode démonstration (stockage local au navigateur).
 

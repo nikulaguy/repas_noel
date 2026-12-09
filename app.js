@@ -103,6 +103,7 @@
     $('#family-section').hidden = view !== 'people';
     $('#wizard-section').hidden = view !== 'wizard';
     document.body.classList.toggle('in-wizard', view === 'wizard');
+    document.body.classList.toggle('is-home', view === 'family');
     var h = view === 'family' ? $('#families-title') : view === 'people' ? $('#family-title') : $('#wizard-title');
     h.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -447,7 +448,7 @@
         renderNav();
         renderFamilies();
         $('#save-title').focus();
-        confetti();
+        if (!miss.length) { confetti(); }
       })
       .catch(function () {
         dlgSet({ title: 'Échec de l’enregistrement', msg: 'Vos réponses restent à l’écran. Vérifiez votre connexion puis réessayez.', state: 'error',
@@ -495,6 +496,12 @@
       if (b) { selectFamily(b.dataset.family); }
     });
     $('#back-family').addEventListener('click', function () { show('family'); });
+    $('#logo').addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) { return; }
+      e.preventDefault();
+      if (!leaveOk()) { return; }
+      state.wiz = null; show('family');
+    });
     var people = $('#people');
     people.addEventListener('click', function (e) {
       var b = e.target.closest('[data-pick]');
