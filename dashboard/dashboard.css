@@ -7,7 +7,7 @@
 
 .tabs { display: flex; gap: var(--base-2); border-bottom: 2px solid var(--border-subtle); }
 .tabs [role="tab"] { font: inherit; font-weight: 500; min-height: 48px; padding: var(--base-2) var(--base-6); background: none; border: 0; border-bottom: 4px solid transparent; margin-bottom: -2px; color: var(--foreground-default); cursor: pointer; border-radius: var(--rounded-lg) var(--rounded-lg) 0 0; }
-.tabs [role="tab"]:hover { background: var(--background-subtle); }
+@media (hover: hover) { .tabs [role="tab"]:hover { background: var(--background-subtle); } }
 .tabs [role="tab"][aria-selected="true"] { border-bottom-color: var(--brand-primary); color: var(--foreground-interactive); font-weight: 700; }
 [role="tabpanel"] { display: grid; gap: var(--base-6); align-content: start; }
 

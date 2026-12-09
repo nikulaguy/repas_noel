@@ -96,7 +96,9 @@
 
   /* Vues */
 
+  var heroHTML = '';
   function show(view) {
+    $('#hero-sub').innerHTML = view === 'people' ? 'Choisissez un prénom et répondez à toutes les questions.' : heroHTML;
     $('#families-section').hidden = view !== 'family';
     $('#family-section').hidden = view !== 'people';
     $('#wizard-section').hidden = view !== 'wizard';
@@ -388,6 +390,30 @@
     }).join('');
     $('#save-dialog').dataset.state = o.state || '';
   }
+  function confetti() {
+    var box = $('#confetti');
+    box.innerHTML = '';
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var colors = ['var(--brand-primary)', 'var(--brand-complementary)', 'var(--foreground-default)', 'var(--foreground-subtle)', 'var(--border-subtle)'];
+    var shapes = [
+      function (c) { return '<rect x="1" y="2" width="10" height="8" rx="1" fill="' + c + '"/>'; },
+      function (c) { return '<circle cx="6" cy="6" r="5" fill="' + c + '"/>'; },
+      function (c) { return '<polygon points="6,1 11,11 1,11" fill="' + c + '"/>'; },
+      function (c) { return '<path d="M1 3c3-3 7 3 10 0v3c-3 3-7-3-10 0z" fill="' + c + '"/>'; }
+    ];
+    var r = function (a, b) { return a + Math.random() * (b - a); };
+    var html = '';
+    for (var i = 0; i < 80; i++) {
+      var size = Math.round(r(10, 20)), c = colors[i % colors.length];
+      html += '<svg class="confetto" viewBox="0 0 12 12" width="' + size + '" height="' + size + '" focusable="false" aria-hidden="true" style="left:' + r(0, 100).toFixed(1) +
+        '%;--dx:' + Math.round(r(-120, 120)) + 'px;--rot:' + Math.round(r(240, 900)) + 'deg;--d:' + r(2.6, 4.6).toFixed(2) + 's;--delay:' + r(0, 1.4).toFixed(2) + 's">' +
+        shapes[i % shapes.length](c) + '</svg>';
+    }
+    box.innerHTML = html;
+    clearTimeout(confetti.t);
+    confetti.t = setTimeout(function () { box.innerHTML = ''; }, 7000);
+  }
+
   function dlgOpen() {
     var d = dlg();
     if (!d.open) { d.showModal(); }
@@ -421,6 +447,7 @@
         renderNav();
         renderFamilies();
         $('#save-title').focus();
+        confetti();
       })
       .catch(function () {
         dlgSet({ title: 'Échec de l’enregistrement', msg: 'Vos réponses restent à l’écran. Vérifiez votre connexion puis réessayez.', state: 'error',
@@ -514,7 +541,7 @@
     return apiGet().then(function (data) {
       state.remote = { people: data.people || [], familles: data.familles || [] };
       renderFamilies();
-    }).catch(function () { $('#load-error').hidden = false; });
+    }).catch(function () { $('#load-error').hidden = false; renderFamilies(); });
   }
 
   function init() {
@@ -522,7 +549,7 @@
       state.menu = r[0]; state.guests = r[1];
       $('#deadline').textContent = state.menu.deadline.label;
       $('#demo-banner').hidden = !!API_URL;
-      renderFamilies();
+      heroHTML = $('#hero-sub').innerHTML;
       bind();
       return loadRemote();
     }).catch(function (err) {

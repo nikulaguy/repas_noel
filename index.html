@@ -7,7 +7,7 @@
   <meta name="description" content="Indiquez ce que chaque personne de votre famille mange au repas de Noël.">
   <meta name="robots" content="noindex">
   <link rel="preload" href="fonts/reddit-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -16,7 +16,7 @@
     <div class="container hero-inner">
       <p class="surtitle">Repas de Noël</p>
       <h1>Composez votre repas de Noël</h1>
-      <p class="subtitle">Choisissez votre famille, puis indiquez ce que mange chaque personne. Répondez avant le <strong id="deadline">13 décembre</strong>.</p>
+      <p class="subtitle" id="hero-sub">Choisissez votre famille, puis indiquez ce que mange chaque personne. Répondez avant le <strong id="deadline">13 décembre</strong>.</p>
     </div>
   </header>
 
@@ -42,7 +42,6 @@
       <div class="container reading">
         <p class="back-row"><button type="button" class="btn btn-secondary" id="back-family">Changer de famille</button></p>
         <h2 id="family-title" tabindex="-1"></h2>
-        <p class="notice">Toute personne disposant du lien peut modifier les réponses. Choisissez votre prénom, puis répondez aux questions une par une. Vous pouvez enregistrer à tout moment.</p>
         <div id="people"></div>
       </div>
     </section>
@@ -69,6 +68,7 @@
   </main>
 
   <dialog id="save-dialog" aria-labelledby="save-title" aria-describedby="save-msg">
+    <div class="confetti" id="confetti" aria-hidden="true"></div>
     <div class="dlg-body">
       <div class="spinner" id="save-spinner" aria-hidden="true" hidden></div>
       <h2 id="save-title" tabindex="-1"></h2>
@@ -79,6 +79,6 @@
   </dialog>
 
   <script src="config.js?v=3"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
