@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repas de Noël : tableau de bord</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preload" href="../fonts/reddit-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../style.css?v=3">
+  <link rel="stylesheet" href="dashboard.css?v=1">
+</head>
+<body class="dash">
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <header class="dash-head">
+    <div class="container dash-head-inner">
+      <div>
+        <p class="caption">Repas de Noël, réservé aux organisateurs</p>
+        <h1>Tableau de bord</h1>
+      </div>
+      <div class="dash-sync">
+        <p class="caption" id="updated">Chargement…</p>
+        <button type="button" class="btn btn-secondary" id="refresh">Actualiser</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container dash-main">
+    <p id="demo-banner" class="notice" hidden>Mode démonstration : les données viennent de ce navigateur, pas de la Sheet.</p>
+    <p id="load-error" class="notice notice-error" role="alert" hidden><span id="load-error-text">Impossible d’actualiser les réponses. Les dernières données reçues restent affichées.</span></p>
+
+    <div class="tabs" role="tablist" aria-label="Sections du tableau de bord">
+      <button type="button" role="tab" id="tab-reponses" aria-controls="panel-reponses" aria-selected="true">Réponses</button>
+      <button type="button" role="tab" id="tab-courses" aria-controls="panel-courses" aria-selected="false" tabindex="-1">Courses</button>
+    </div>
+
+    <section role="tabpanel" id="panel-reponses" aria-labelledby="tab-reponses" tabindex="0">
+      <div id="summary" class="summary"></div>
+      <div class="dash-tools">
+        <label class="choice"><input type="checkbox" id="only-todo"><span>Afficher seulement les personnes à relancer (sans réponse ou pas encore sûres)</span></label>
+        <button type="button" class="btn btn-secondary" id="export-answers">Exporter les réponses (CSV)</button>
+      </div>
+      <div id="families"></div>
+    </section>
+
+    <section role="tabpanel" id="panel-courses" aria-labelledby="tab-courses" tabindex="0" hidden>
+      <p class="notice">Quantités calculées sur les personnes présentes. La colonne « Avec les pas sûrs » ajoute celles qui n’ont pas encore confirmé. Pour les choix sans quantité (types, accessoires, apéro, desserts), le nombre indique les personnes intéressées.</p>
+      <div class="dash-tools">
+        <button type="button" class="btn btn-primary" id="export-csv">Télécharger la liste de courses (CSV)</button>
+        <button type="button" class="btn btn-secondary" id="copy-list">Copier la liste en texte</button>
+        <p class="status" id="export-status" role="status" aria-live="polite"></p>
+      </div>
+      <div id="courses"></div>
+    </section>
+  </main>
+
+  <script src="../config.js?v=3"></script>
+  <script src="dashboard.js?v=1"></script>
+</body>
+</html>
