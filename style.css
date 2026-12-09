@@ -107,10 +107,6 @@ fieldset { border: 0; min-width: 0; }
 .field { display: grid; gap: var(--base-1); }
 .field label { font-weight: 500; }
 input[type="text"], input[type="number"] { font: inherit; color: var(--foreground-default); min-height: 48px; padding: var(--base-2) var(--base-3); border: 1px solid var(--foreground-subtle); border-radius: var(--rounded-lg); background: var(--background-default); width: 100%; max-width: 360px; }
-.stepper { display: inline-flex; gap: var(--base-2); align-items: center; }
-.stepper input { width: 80px; text-align: center; }
-.stepper button { font: inherit; font-size: 24px; width: 48px; height: 48px; border: 1px solid var(--foreground-subtle); border-radius: var(--rounded-lg); background: var(--background-default); color: var(--foreground-interactive); cursor: pointer; }
-.stepper button:hover { background: var(--background-subtle); }
 
 .person-name { font-size: 20px; font-weight: 700; }
 .person-meta { font-size: 14px; font-weight: 500; color: var(--foreground-subtle); }
@@ -166,3 +162,17 @@ input[type="text"], input[type="number"] { font: inherit; color: var(--foregroun
 .appareil .status { margin-top: var(--base-2); }
 .wiz-panel [role="group"] { display: grid; gap: var(--base-4); }
 #family-section .back-row { margin: 0 0 var(--base-4); }
+
+.action-inner.is-recap [data-save] { margin-left: auto; margin-right: 0; }
+dialog { border: 2px solid var(--brand-primary); border-radius: var(--rounded-lg); padding: var(--base-6); width: min(480px, calc(100vw - 32px)); color: var(--foreground-default); background: var(--background-default); font: inherit; }
+dialog::backdrop { background: rgba(60, 60, 86, .65); }
+.dlg-body { display: grid; gap: var(--base-4); justify-items: start; }
+.dlg-body h2 { font-size: 24px; }
+.dlg-body h2:focus { outline: none; }
+.dlg-body .miss { list-style: disc; padding-left: var(--base-6); margin: 0; font-weight: 500; }
+.dlg-actions { display: flex; flex-wrap: wrap; gap: var(--base-3); justify-content: flex-end; width: 100%; }
+.dlg-actions:empty { display: none; }
+.spinner { width: 40px; height: 40px; border: 4px solid var(--border-subtle); border-top-color: var(--brand-primary); border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+@media (forced-colors: active) { .spinner { border-top-color: Highlight; } }

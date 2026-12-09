@@ -106,7 +106,7 @@
       }
       html += '<div class="table-wrap" tabindex="0" role="region" aria-label="Réponses de ' + esc(f.nom) + '"><table>' +
         '<thead><tr><th scope="col">Prénom</th><th scope="col">Présence</th><th scope="col">Raclette</th><th scope="col" class="num">Huîtres</th>' +
-        '<th scope="col" class="num">Foie gras</th><th scope="col">Saumon</th><th scope="col">Apéro</th><th scope="col">Dessert</th><th scope="col">Mis à jour</th></tr></thead><tbody>';
+        '<th scope="col">Foie gras</th><th scope="col">Saumon</th><th scope="col">Apéro</th><th scope="col">Dessert</th><th scope="col">Mis à jour</th></tr></thead><tbody>';
       shown.forEach(function (p) {
         var r = rowOf(p.id), s = statusOf(p);
         var type = p.type === 'enfant' ? ' <span class="na">(enfant)</span>' : '';
@@ -118,7 +118,7 @@
         } else if (r.presence === 'non') {
           html += '<td class="na" colspan="6">Sans objet</td><td>' + esc(fmtDate(parseMaj(r.maj))) + '</td>';
         } else {
-          html += '<td>' + esc(raclette(r)) + '</td><td class="num">' + (Number(r.huitres) || 0) + '</td><td class="num">' + (Number(r.foieGras) || 0) + '</td>' +
+          html += '<td>' + esc(raclette(r)) + '</td><td class="num">' + (Number(r.huitres) || 0) + '</td><td>' + (Number(r.foieGras) > 0 ? 'Oui' : 'Non') + '</td>' +
             '<td>' + (r.saumon === 'oui' ? 'Oui' : 'Non') + '</td><td>' + esc(aperoText(r)) + '</td><td>' + esc(dessertText(r)) + '</td><td>' + esc(fmtDate(parseMaj(r.maj))) + '</td>';
         }
         html += '</tr>';
@@ -150,7 +150,7 @@
         if (h === 6) { a.h6++; }
         if (h === 12) { a.h12++; }
         a.huitres += h;
-        a.foie += Number(r.foieGras) || 0;
+        if (Number(r.foieGras) > 0) { a.foie++; }
         if (r.saumon === 'oui') { a.saumon++; }
         (r.apero || []).forEach(function (t) { inc(a.apero, t); });
         (r.dessert || []).forEach(function (t) { inc(a.dessert, t); });
@@ -180,7 +180,7 @@
       line('Huîtres, total', 'pièces', c.huitres, p.huitres),
       line('Huîtres, total', 'douzaines', c.huitres / 12, p.huitres / 12)
     ]);
-    add('Foie gras', [line('Tranches', 'tranches', c.foie, p.foie)]);
+    add('Foie gras', [line('Personnes qui en veulent', 'personnes', c.foie, p.foie)]);
     add('Saumon', [line('Personnes qui en veulent', 'personnes', c.saumon, p.saumon)]);
     add('Apéro', each(m.apero.boissons.concat(m.apero.softs), 'apero'));
     add('Desserts', each(m.dessert, 'dessert'));
@@ -269,7 +269,7 @@
       peopleOf(f).forEach(function (p) {
         var r = rowOf(p.id), s = statusOf(p);
         if (!r) { rows.push([f.nom, p.prenom, p.type, PRES.none]); return; }
-        rows.push([f.nom, p.prenom, p.type, PRES[s], r.raclette, list(r.typeRaclette), list(r.accessoires), r.huitres, r.foieGras, r.saumon,
+        rows.push([f.nom, p.prenom, p.type, PRES[s], r.raclette, list(r.typeRaclette), list(r.accessoires), r.huitres, Number(r.foieGras) > 0 ? 'Oui' : 'Non', r.saumon,
           list(r.apero), r.aperoAutre || '', list(r.dessert), r.dessertAutre || '', fmtDate(parseMaj(r.maj))]);
       });
     });

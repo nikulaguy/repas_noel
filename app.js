@@ -84,12 +84,12 @@
   var PRESENCE_LABEL = { '': 'À renseigner', oui: 'Présent', non: 'Absent', incertain: 'Pas encore sûr' };
   var LABEL = { presence: 'Présence', raclette: 'Raclette', types: 'Types', acc: 'Accessoires', huitres: 'Huîtres', foie: 'Foie gras',
     saumon: 'Saumon', apero: 'Apéro', dessert: 'Dessert', recap: 'Récapitulatif' };
-  var RADIO = ['presence', 'raclette', 'huitres', 'saumon'];
+  var RADIO = ['presence', 'raclette', 'huitres', 'foie', 'saumon'];
   var ANS_KEY = 'noel-ans-v1-';
 
   function titleOf(k, p) {
     return ({ presence: 'Présence de ' + p.prenom, raclette: 'Raclette : quelle portion ?', types: 'Raclette : quels types ?',
-      acc: 'Raclette : quels accessoires ?', huitres: 'Huîtres : combien ?', foie: 'Foie gras : combien de tranches ?',
+      acc: 'Raclette : quels accessoires ?', huitres: 'Huîtres : combien ?', foie: 'Foie gras : en voulez-vous ?',
       saumon: 'Saumon : en voulez-vous ?', apero: 'Apéro : quelles boissons ?', dessert: 'Dessert : quels choix ?',
       recap: 'Récapitulatif de ' + p.prenom })[k];
   }
@@ -191,10 +191,10 @@
     var r = rowOf(p.id), a;
     if (r) {
       a = { presence: r.presence || '', raclette: r.raclette || 'aucune', types: (r.typeRaclette || []).slice(), acc: (r.accessoires || []).slice(),
-        huitres: String(Number(r.huitres) || 0), foie: Number(r.foieGras) || 0, saumon: r.saumon || 'non',
+        huitres: String(Number(r.huitres) || 0), foie: Number(r.foieGras) > 0 ? 'oui' : 'non', saumon: r.saumon || 'non',
         apero: (r.apero || []).slice(), dessert: (r.dessert || []).slice(), autre: r.dessertAutre || '', aperoAutre: r.aperoAutre || '' };
     } else {
-      a = { presence: p.presenceAConfirmer ? 'incertain' : '', raclette: '', types: [], acc: [], huitres: '', foie: 0, saumon: '',
+      a = { presence: p.presenceAConfirmer ? 'incertain' : '', raclette: '', types: [], acc: [], huitres: '', foie: '', saumon: '',
         apero: [], dessert: [], autre: '', aperoAutre: '' };
     }
     var ans = {};
@@ -231,7 +231,7 @@
       id: p.id, prenom: p.prenom, type: p.type, moinsDe10: !!p.moinsDe10, ajoute: !!p.ajoute, presence: a.presence,
       raclette: rac, typeRaclette: noRac ? [] : a.types, accessoires: noRac ? [] : a.acc,
       huitres: off ? 0 : (Number(a.huitres) || 0),
-      foieGras: off ? 0 : Math.max(0, Math.min(state.menu.foieGras.max, Number(a.foie) || 0)),
+      foieGras: off ? 0 : (a.foie === 'oui' ? 1 : 0),
       saumon: off ? 'non' : (a.saumon || 'non'),
       apero: off ? [] : a.apero, aperoAutre: off ? '' : (a.aperoAutre || '').trim(), dessert: off ? [] : a.dessert, dessertAutre: off ? '' : (a.autre || '').trim()
     };
@@ -247,7 +247,7 @@
       case 'types': return list(a.types);
       case 'acc': return list(a.acc);
       case 'huitres': return label(m.huitres, a.huitres);
-      case 'foie': return a.foie + (a.foie > 1 ? ' tranches' : ' tranche');
+      case 'foie': return a.foie === 'oui' ? 'Oui' : 'Non';
       case 'saumon': return a.saumon === 'oui' ? 'Oui' : 'Non';
       case 'apero': return list(a.apero.concat(a.aperoAutre ? [a.aperoAutre] : []));
       case 'dessert': return list(a.dessert.concat(a.autre ? [a.autre] : []));
@@ -283,10 +283,7 @@
         h = '<div class="choice-row">' + m.huitres.map(function (o) { return radio('q-huitres', o.value, o.label, a.huitres === String(o.value), 'huitres'); }).join('') + '</div>';
         break;
       case 'foie':
-        h = '<div class="stepper"><button type="button" data-step="-1" aria-label="Retirer une tranche">−</button>' +
-          '<input type="number" id="q-foie" data-k="foie" min="0" max="' + m.foieGras.max + '" inputmode="numeric" value="' + a.foie + '" aria-label="Nombre de tranches de foie gras">' +
-          '<button type="button" data-step="1" aria-label="Ajouter une tranche">+</button></div>' +
-          '<p class="help">Maximum ' + m.foieGras.max + ' tranches.</p>';
+        h = '<div class="choice-row">' + radio('q-foie', 'oui', 'Oui', a.foie === 'oui', 'foie') + radio('q-foie', 'non', 'Non', a.foie === 'non', 'foie') + '</div>';
         break;
       case 'saumon':
         h = '<div class="choice-row">' + radio('q-saumon', 'oui', 'Oui', a.saumon === 'oui', 'saumon') + radio('q-saumon', 'non', 'Non', a.saumon === 'non', 'saumon') + '</div>';
@@ -317,6 +314,10 @@
     $$('[data-prev]').forEach(function (b) { b.disabled = idx <= 0; });
     $$('#mini-header [data-next]').forEach(function (b) { b.disabled = last; });
     $$('#action-bar [data-next]').forEach(function (b) { b.hidden = last; });
+    var sv = $('#action-bar [data-save]');
+    sv.className = 'btn ' + (w.step === 'recap' ? 'btn-primary' : 'btn-secondary');
+    $('#action-bar .action-inner').classList.toggle('is-recap', w.step === 'recap');
+    $('#back-person').parentElement.hidden = w.step === 'recap';
   }
 
   function renderPanel() {
@@ -334,7 +335,7 @@
 
   function step(delta) {
     var w = state.wiz, steps = stepsOf(w.a), i = steps.indexOf(w.step);
-    if (delta > 0 && ['types', 'acc', 'foie', 'apero', 'dessert'].indexOf(w.step) >= 0 && !w.ans[w.step]) { w.ans[w.step] = true; persistAns(w); }
+    if (delta > 0 && ['types', 'acc', 'apero', 'dessert'].indexOf(w.step) >= 0 && !w.ans[w.step]) { w.ans[w.step] = true; persistAns(w); }
     goStep(steps[Math.max(0, Math.min(steps.length - 1, i + delta))]);
   }
 
@@ -344,7 +345,7 @@
     if (!p) { return; }
     state.wiz = newWiz(p);
     $('#wizard-title').textContent = p.prenom;
-    $('#wizard').innerHTML = '<div id="wiz-panel" class="wiz-panel"></div><div id="wiz-status" class="status" role="status" aria-live="polite"></div>';
+    $('#wizard').innerHTML = '<div id="wiz-panel" class="wiz-panel"></div>';
     show('wizard');
     renderNav(); renderPanel();
   }
@@ -364,44 +365,78 @@
     var a = w.a;
     if (t.type === 'radio') { a[k] = t.value; }
     else if (t.type === 'checkbox') { a[k] = $$('input[data-k="' + k + '"]:checked', $('#wiz-panel')).map(function (i) { return i.value; }); }
-    else if (k === 'foie') { a.foie = Math.max(0, Math.min(state.menu.foieGras.max, parseInt(t.value, 10) || 0)); }
     else { a[k] = t.value; }
     w.ans[k === 'autre' ? 'dessert' : (k === 'aperoAutre' ? 'apero' : k)] = true;
     persistAns(w);
     w.dirty = true;
-    $('#wiz-status').textContent = '';
-    $('#wiz-status').className = 'status';
     renderNav();
   }
 
+  /* Enregistrement : fenêtre modale */
+
+  var saving = false;
+  function dlg() { return $('#save-dialog'); }
+  function dlgSet(o) {
+    $('#save-spinner').hidden = !o.spinner;
+    $('#save-title').textContent = o.title;
+    $('#save-msg').textContent = o.msg || '';
+    var miss = $('#save-miss');
+    miss.innerHTML = (o.miss || []).map(function (k) { return '<li>' + esc(LABEL[k]) + '</li>'; }).join('');
+    miss.hidden = !(o.miss && o.miss.length);
+    $('#save-actions').innerHTML = (o.actions || []).map(function (a) {
+      return '<button type="button" class="btn ' + (a.primary ? 'btn-primary' : 'btn-secondary') + '" data-dlg="' + a.id + '">' + esc(a.label) + '</button>';
+    }).join('');
+    $('#save-dialog').dataset.state = o.state || '';
+  }
+  function dlgOpen() {
+    var d = dlg();
+    if (!d.open) { d.showModal(); }
+  }
+
   function save() {
-    var w = state.wiz, btn = $('#action-bar [data-save]'), st = $('#wiz-status');
-    if (btn.getAttribute('aria-disabled') === 'true') { return; }
+    var w = state.wiz;
+    if (saving) { return; }
     if (!w.a.presence) {
-      say(st, 'Erreur : répondez d’abord à la question sur la présence. <button type="button" class="link" data-go="presence">Aller à la présence</button>', 'error', true);
+      dlgSet({ title: 'Réponse manquante', msg: 'Répondez d’abord à la question sur la présence de ' + w.p.prenom + ' pour enregistrer.', state: 'error',
+        actions: [{ id: 'close', label: 'Fermer' }, { id: 'presence', label: 'Aller à la présence', primary: true }] });
+      dlgOpen(); $('#save-title').focus();
       return;
     }
     var f = famById(state.famId), payload = { action: 'save', familleId: state.famId, famille: f.nom, people: [collect(w)] };
-    btn.setAttribute('aria-disabled', 'true');
-    say(st, 'Enregistrement en cours…', '');
+    saving = true;
+    dlgSet({ spinner: true, title: 'Enregistrement en cours', msg: 'Merci de patienter…', state: 'saving' });
+    dlgOpen();
     apiSave(payload)
       .then(function () { return apiGet(); })
       .then(function (data) {
         state.remote = { people: data.people || [], familles: data.familles || [] };
         w.dirty = false;
-            var miss = missingKeys(w);
-        if (!miss.length) {
-          say(st, 'Enregistré à ' + clock() + '. Toutes les réponses sont complètes. Vous pouvez modifier à tout moment.', 'ok');
-        } else {
-          say(st, 'Enregistré à ' + clock() + ', mais il manque ' + miss.length + (miss.length > 1 ? ' réponses' : ' réponse') + ' :<ul class="miss">' +
-            miss.map(function (k) { return '<li><button type="button" class="link" data-go="' + k + '">' + esc(LABEL[k]) + '</button></li>'; }).join('') + '</ul>', 'warn', true);
-        }
+        var miss = missingKeys(w);
+        var actions = [{ id: 'list', label: 'Revenir à la liste de la famille' }];
+        if (miss.length) { actions.push({ id: 'continue', label: 'Continuer les modifications', primary: true }); }
+        dlgSet({ title: 'Enregistré', state: 'done', miss: miss,
+          msg: 'Les réponses de ' + w.p.prenom + ' sont enregistrées à ' + clock() + '. ' +
+            (miss.length ? 'Il reste ' + miss.length + (miss.length > 1 ? ' réponses à donner :' : ' réponse à donner :') : 'Toutes les réponses sont complètes.'),
+          actions: actions });
         renderNav();
         renderFamilies();
-        st.scrollIntoView({ block: 'nearest' });
+        $('#save-title').focus();
       })
-      .catch(function () { say(st, 'Erreur : l’enregistrement a échoué. Vos réponses restent à l’écran, réessayez.', 'error'); })
-      .then(function () { btn.removeAttribute('aria-disabled'); });
+      .catch(function () {
+        dlgSet({ title: 'Échec de l’enregistrement', msg: 'Vos réponses restent à l’écran. Vérifiez votre connexion puis réessayez.', state: 'error',
+          actions: [{ id: 'close', label: 'Fermer' }, { id: 'retry', label: 'Réessayer', primary: true }] });
+        $('#save-title').focus();
+      })
+      .then(function () { saving = false; });
+  }
+
+  function dlgAction(id) {
+    var w = state.wiz;
+    if (id === 'retry') { dlg().close(); save(); return; }
+    dlg().close();
+    if (id === 'list') { state.wiz = null; renderPeople(); show('people'); }
+    else if (id === 'continue') { var m = missingKeys(w); goStep(m.length ? m[0] : w.step); }
+    else if (id === 'presence') { goStep('presence'); }
   }
 
   var appSeq = 0;
@@ -461,13 +496,6 @@
       var t = e.target;
       var go = t.closest('[data-go]');
       if (go) { goStep(go.dataset.go); return; }
-      var stp = t.closest('[data-step]');
-      if (stp) {
-        var input = $('#q-foie');
-        input.value = Math.max(0, Math.min(state.menu.foieGras.max, (parseInt(input.value, 10) || 0) + Number(stp.dataset.step)));
-        applyInput(input);
-        return;
-      }
       if (t.closest('[data-prev]')) { step(-1); }
       else if (t.closest('[data-next]')) { step(1); }
       else if (t.closest('[data-save]')) { save(); }
@@ -476,6 +504,9 @@
       if (state.wiz && state.wiz.dirty) { e.preventDefault(); e.returnValue = ''; }
     });
     $('#retry').addEventListener('click', loadRemote);
+    var d = dlg();
+    d.addEventListener('click', function (e) { var b = e.target.closest('[data-dlg]'); if (b) { dlgAction(b.dataset.dlg); } });
+    d.addEventListener('cancel', function (e) { if (saving) { e.preventDefault(); } });
   }
 
   function loadRemote() {
