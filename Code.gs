@@ -198,7 +198,7 @@ function doPost(e) {
         ALLOWED.huitres.indexOf(Number(p.huitres)) >= 0 ? Number(p.huitres) : 0, foie,
         pick_(p.saumon, ALLOWED.saumon, 'non'),
         pickList_(p.apero, ALLOWED.apero), pickList_(p.dessert, ALLOWED.dessert), clean_(p.dessertAutre, 120),
-        p.ajoute ? 'oui' : 'non', now, clean_(p.aperoAutre, 120), (pickList_(p.vin, ALLOWED.vin) || 'aucun')
+        p.ajoute ? 'oui' : 'non', now, clean_(p.aperoAutre, 120), (Array.isArray(p.vin) ? (pickList_(p.vin, ALLOWED.vin.concat(['Oui'])) || 'aucun') : '')
       ];
       if (index[id]) {
         rep.getRange(index[id], 1, 1, REP_HEAD.length).setValues([row]);

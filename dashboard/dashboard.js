@@ -119,7 +119,7 @@
           html += '<td class="na" colspan="7">Sans objet</td><td>' + esc(fmtDate(parseMaj(r.maj))) + '</td>';
         } else {
           html += '<td>' + esc(raclette(r)) + '</td><td class="num">' + (Number(r.huitres) || 0) + '</td><td>' + (Number(r.foieGras) > 0 ? 'Oui' : 'Non') + '</td>' +
-            '<td>' + (r.saumon === 'oui' ? 'Oui' : 'Non') + '</td><td>' + esc(aperoText(r)) + '</td><td>' + esc(r.vin == null ? (p.type === 'enfant' ? 'Aucun' : 'Non renseigné') : (r.vin.length ? r.vin.join(', ') : 'Aucun')) + '</td><td>' + esc(dessertText(r)) + '</td><td>' + esc(fmtDate(parseMaj(r.maj))) + '</td>';
+            '<td>' + (r.saumon === 'oui' ? 'Oui' : 'Non') + '</td><td>' + esc(aperoText(r)) + '</td><td>' + esc(r.vin == null ? (p.type === 'enfant' ? 'Aucun' : 'Non renseigné') : (r.vin.length ? r.vin.map(function (t) { return t === 'Oui' ? 'Oui, type non précisé' : t; }).join(', ') : 'Aucun')) + '</td><td>' + esc(dessertText(r)) + '</td><td>' + esc(fmtDate(parseMaj(r.maj))) + '</td>';
         }
         html += '</tr>';
       });

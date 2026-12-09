@@ -98,14 +98,14 @@
 
   var PRESENCE_LABEL = { '': 'À renseigner', oui: 'Présent', non: 'Absent', incertain: 'Pas encore sûr' };
   var LABEL = { presence: 'Présence', raclette: 'Raclette', types: 'Types', acc: 'Accessoires', huitres: 'Huîtres', foie: 'Foie gras',
-    saumon: 'Saumon', apero: 'Apéro', vin: 'Vin', dessert: 'Dessert', recap: 'Récapitulatif' };
-  var RADIO = ['presence', 'raclette', 'huitres', 'foie', 'saumon'];
+    saumon: 'Saumon', apero: 'Apéro', vin: 'Vin', vintypes: 'Types de vin', dessert: 'Dessert', recap: 'Récapitulatif' };
+  var RADIO = ['presence', 'raclette', 'huitres', 'foie', 'saumon', 'vin'];
   var ANS_KEY = 'noel-ans-v1-';
 
   function titleOf(k, p) {
     return ({ presence: 'Présence de ' + p.prenom, raclette: 'Raclette : quelle portion ?', types: 'Raclette : quels types ?',
       acc: 'Raclette : quels accessoires ?', huitres: 'Huîtres : combien ?', foie: 'Foie gras : en voulez-vous ?',
-      saumon: 'Saumon : en voulez-vous ?', apero: 'Apéro : quelles boissons ?', vin: 'Vin au repas : quels choix ?', dessert: 'Dessert : quels choix ?',
+      saumon: 'Saumon : en voulez-vous ?', apero: 'Apéro : quelles boissons ?', vin: 'Vin au repas : en voulez-vous ?', vintypes: 'Vin : quels types ?', dessert: 'Dessert : quels choix ?',
       recap: 'Récapitulatif de ' + p.prenom })[k];
   }
 
@@ -221,10 +221,10 @@
     if (r) {
       a = { kid: p.type === 'enfant', presence: r.presence || '', raclette: r.raclette || 'aucune', types: (r.typeRaclette || []).slice(), acc: (r.accessoires || []).slice(),
         huitres: String(Number(r.huitres) || 0), foie: Number(r.foieGras) > 0 ? 'oui' : 'non', saumon: r.saumon || 'non',
-        apero: (r.apero || []).slice(), vin: (r.vin || []).slice(), dessert: (r.dessert || []).slice(), autre: r.dessertAutre || '', aperoAutre: r.aperoAutre || '' };
+        apero: (r.apero || []).slice(), vin: r.vin == null ? '' : (r.vin.length ? 'oui' : 'non'), vinTypes: (r.vin || []).filter(function (t) { return t !== 'Oui'; }), dessert: (r.dessert || []).slice(), autre: r.dessertAutre || '', aperoAutre: r.aperoAutre || '' };
     } else {
       a = { kid: p.type === 'enfant', presence: p.presenceAConfirmer ? 'incertain' : '', raclette: '', types: [], acc: [], huitres: '', foie: '', saumon: '',
-        apero: [], vin: [], dessert: [], autre: '', aperoAutre: '' };
+        apero: [], vin: '', vinTypes: [], dessert: [], autre: '', aperoAutre: '' };
     }
     var ans = {};
     if (r) {
@@ -234,7 +234,6 @@
       });
     }
     if (a.presence) { ans.presence = true; }
-    if (r && (r.vin === null || r.vin === undefined)) { delete ans.vin; }
     return { p: p, a: a, ans: ans, step: 'presence', dirty: false };
   }
 
@@ -243,10 +242,13 @@
     if (a.presence === 'non') { return ['presence', 'recap']; }
     var s = ['presence', 'raclette'];
     if (a.raclette && a.raclette !== 'aucune') { s.push('types', 'acc'); }
-    return s.concat(a.kid ? ['huitres', 'foie', 'saumon', 'apero', 'dessert', 'recap'] : ['huitres', 'foie', 'saumon', 'apero', 'vin', 'dessert', 'recap']);
+    s = s.concat(['huitres', 'foie', 'saumon', 'apero']);
+    if (!a.kid) { s.push('vin'); if (a.vin === 'oui') { s.push('vintypes'); } }
+    return s.concat(['dessert', 'recap']);
   }
   function isAnswered(w, k) {
     if (k === 'recap') { return true; }
+    if (k === 'vintypes') { return w.a.vinTypes.length > 0; }
     return RADIO.indexOf(k) >= 0 ? w.a[k] !== '' : !!w.ans[k];
   }
   function missingKeys(w) {
@@ -255,6 +257,7 @@
 
   function collect(w) {
     var a = w.a, p = w.p, off = a.presence === 'non';
+    var vinOut = (off || a.kid || a.vin === 'non') ? [] : (a.vin === 'oui' ? (a.vinTypes.length ? a.vinTypes.slice() : ['Oui']) : null);
     var rac = off ? 'aucune' : (a.raclette || 'aucune');
     var noRac = off || rac === 'aucune';
     return {
@@ -263,7 +266,7 @@
       huitres: off ? 0 : (Number(a.huitres) || 0),
       foieGras: off ? 0 : (a.foie === 'oui' ? 1 : 0),
       saumon: off ? 'non' : (a.saumon || 'non'),
-      apero: off ? [] : (a.kid ? a.apero.filter(function (t) { return state.menu.apero.softs.indexOf(t) >= 0; }) : a.apero), vin: (off || a.kid) ? [] : a.vin, aperoAutre: off ? '' : (a.aperoAutre || '').trim(), dessert: off ? [] : a.dessert, dessertAutre: off ? '' : (a.autre || '').trim()
+      apero: off ? [] : (a.kid ? a.apero.filter(function (t) { return state.menu.apero.softs.indexOf(t) >= 0; }) : a.apero), vin: vinOut, aperoAutre: off ? '' : (a.aperoAutre || '').trim(), dessert: off ? [] : a.dessert, dessertAutre: off ? '' : (a.autre || '').trim()
     };
   }
 
@@ -280,7 +283,8 @@
       case 'foie': return a.foie === 'oui' ? 'Oui' : 'Non';
       case 'saumon': return a.saumon === 'oui' ? 'Oui' : 'Non';
       case 'apero': return list(a.apero.concat(a.aperoAutre ? [a.aperoAutre] : []));
-      case 'vin': return list(a.vin);
+      case 'vin': return a.vin === 'oui' ? 'Oui' : 'Non';
+      case 'vintypes': return list(a.vinTypes);
       case 'dessert': return list(a.dessert.concat(a.autre ? [a.autre] : []));
     }
     return '';
@@ -325,7 +329,10 @@
           '<div class="field"><label for="q-apero-autre">Autre boisson, précisez</label><input type="text" id="q-apero-autre" data-k="aperoAutre" maxlength="120" autocomplete="off" value="' + esc(a.aperoAutre) + '"></div>';
         break;
       case 'vin':
-        h = '<p class="help">Plusieurs choix possibles, sans quantité. Ne rien cocher si vous ne voulez pas de vin.</p>' + multi('vin', m.vin);
+        h = '<div class="choice-row">' + radio('q-vin', 'oui', 'Oui', a.vin === 'oui', 'vin') + radio('q-vin', 'non', 'Non', a.vin === 'non', 'vin') + '</div>';
+        break;
+      case 'vintypes':
+        h = '<p class="help">Plusieurs choix possibles, sans quantité.</p>' + multi('vinTypes', m.vin);
         break;
       case 'dessert':
         h = '<p class="help">Plusieurs choix possibles.</p>' + multi('dessert', m.dessert) +
@@ -370,7 +377,7 @@
 
   function step(delta) {
     var w = state.wiz, steps = stepsOf(w.a), i = steps.indexOf(w.step);
-    if (delta > 0 && ['types', 'acc', 'apero', 'vin', 'dessert'].indexOf(w.step) >= 0 && !w.ans[w.step]) { w.ans[w.step] = true; persistAns(w); }
+    if (delta > 0 && ['types', 'acc', 'apero', 'dessert'].indexOf(w.step) >= 0 && !w.ans[w.step]) { w.ans[w.step] = true; persistAns(w); }
     goStep(steps[Math.max(0, Math.min(steps.length - 1, i + delta))]);
   }
 
