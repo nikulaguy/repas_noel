@@ -303,7 +303,7 @@
         h = '<ul class="recap">' + stepsOf(a).filter(function (x) { return x !== 'recap'; }).map(function (x) {
           var ok = isAnswered(w, x);
           return '<li><span><strong>' + esc(LABEL[x]) + ' :</strong> ' + (ok ? esc(summaryOf(w, x)) : '<span class="todo">À renseigner</span>') + '</span>' +
-            '<button type="button" class="btn btn-secondary btn-small" data-go="' + x + '">' + (ok ? 'Modifier' : 'Répondre') + '<span class="sr-only"> : ' + esc(LABEL[x]) + '</span></button></li>';
+            '<button type="button" class="icon-btn" data-go="' + x + '" aria-label="' + (ok ? 'Modifier' : 'Répondre') + ' : ' + esc(LABEL[x]) + '"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></li>';
         }).join('') + '</ul>';
         break;
     }
