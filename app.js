@@ -203,11 +203,11 @@
   function newWiz(p) {
     var r = rowOf(p.id), a;
     if (r) {
-      a = { presence: r.presence || '', raclette: r.raclette || 'aucune', types: (r.typeRaclette || []).slice(), acc: (r.accessoires || []).slice(),
+      a = { kid: p.type === 'enfant', presence: r.presence || '', raclette: r.raclette || 'aucune', types: (r.typeRaclette || []).slice(), acc: (r.accessoires || []).slice(),
         huitres: String(Number(r.huitres) || 0), foie: Number(r.foieGras) > 0 ? 'oui' : 'non', saumon: r.saumon || 'non',
         apero: (r.apero || []).slice(), vin: (r.vin || []).slice(), dessert: (r.dessert || []).slice(), autre: r.dessertAutre || '', aperoAutre: r.aperoAutre || '' };
     } else {
-      a = { presence: p.presenceAConfirmer ? 'incertain' : '', raclette: '', types: [], acc: [], huitres: '', foie: '', saumon: '',
+      a = { kid: p.type === 'enfant', presence: p.presenceAConfirmer ? 'incertain' : '', raclette: '', types: [], acc: [], huitres: '', foie: '', saumon: '',
         apero: [], vin: [], dessert: [], autre: '', aperoAutre: '' };
     }
     var ans = {};
@@ -218,6 +218,7 @@
       });
     }
     if (a.presence) { ans.presence = true; }
+    if (r && (r.vin === null || r.vin === undefined)) { delete ans.vin; }
     return { p: p, a: a, ans: ans, step: 'presence', dirty: false };
   }
 
@@ -226,7 +227,7 @@
     if (a.presence === 'non') { return ['presence', 'recap']; }
     var s = ['presence', 'raclette'];
     if (a.raclette && a.raclette !== 'aucune') { s.push('types', 'acc'); }
-    return s.concat(['huitres', 'foie', 'saumon', 'apero', 'vin', 'dessert', 'recap']);
+    return s.concat(a.kid ? ['huitres', 'foie', 'saumon', 'apero', 'dessert', 'recap'] : ['huitres', 'foie', 'saumon', 'apero', 'vin', 'dessert', 'recap']);
   }
   function isAnswered(w, k) {
     if (k === 'recap') { return true; }
@@ -246,7 +247,7 @@
       huitres: off ? 0 : (Number(a.huitres) || 0),
       foieGras: off ? 0 : (a.foie === 'oui' ? 1 : 0),
       saumon: off ? 'non' : (a.saumon || 'non'),
-      apero: off ? [] : a.apero, vin: off ? [] : a.vin, aperoAutre: off ? '' : (a.aperoAutre || '').trim(), dessert: off ? [] : a.dessert, dessertAutre: off ? '' : (a.autre || '').trim()
+      apero: off ? [] : (a.kid ? a.apero.filter(function (t) { return state.menu.apero.softs.indexOf(t) >= 0; }) : a.apero), vin: (off || a.kid) ? [] : a.vin, aperoAutre: off ? '' : (a.aperoAutre || '').trim(), dessert: off ? [] : a.dessert, dessertAutre: off ? '' : (a.autre || '').trim()
     };
   }
 
@@ -303,8 +304,8 @@
         h = '<div class="choice-row">' + radio('q-saumon', 'oui', 'Oui', a.saumon === 'oui', 'saumon') + radio('q-saumon', 'non', 'Non', a.saumon === 'non', 'saumon') + '</div>';
         break;
       case 'apero':
-        h = '<p class="help">Plusieurs choix possibles, sans quantité.</p>' + multi('apero', m.apero.boissons) +
-          '<fieldset class="subgroup"><legend>Softs</legend>' + multi('apero', m.apero.softs) + '</fieldset>' +
+        h = '<p class="help">Plusieurs choix possibles, sans quantité.</p>' + (a.kid ? multi('apero', m.apero.softs) :
+          multi('apero', m.apero.boissons) + '<fieldset class="subgroup"><legend>Softs</legend>' + multi('apero', m.apero.softs) + '</fieldset>') +
           '<div class="field"><label for="q-apero-autre">Autre boisson, précisez</label><input type="text" id="q-apero-autre" data-k="aperoAutre" maxlength="120" autocomplete="off" value="' + esc(a.aperoAutre) + '"></div>';
         break;
       case 'vin':

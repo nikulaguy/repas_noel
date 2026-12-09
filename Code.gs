@@ -122,7 +122,7 @@ function doGet(e) {
           type: String(row[4]), moinsDe10: String(row[5]), presence: String(row[6]), raclette: String(row[7]),
           typeRaclette: list_(row[8]), accessoires: list_(row[9]), huitres: Number(row[10]) || 0,
           foieGras: Number(row[11]) || 0, saumon: String(row[12]), apero: list_(row[13]),
-          dessert: list_(row[14]), dessertAutre: String(row[15]), ajoute: String(row[16]), maj: String(row[17]), aperoAutre: String(row[18] || ''), vin: list_(row[19])
+          dessert: list_(row[14]), dessertAutre: String(row[15]), ajoute: String(row[16]), maj: String(row[17]), aperoAutre: String(row[18] || ''), vin: (row[19] === '' || row[19] == null) ? null : (String(row[19]) === 'aucun' ? [] : list_(row[19]))
         });
       });
     }
@@ -188,7 +188,7 @@ function doPost(e) {
         ALLOWED.huitres.indexOf(Number(p.huitres)) >= 0 ? Number(p.huitres) : 0, foie,
         pick_(p.saumon, ALLOWED.saumon, 'non'),
         pickList_(p.apero, ALLOWED.apero), pickList_(p.dessert, ALLOWED.dessert), clean_(p.dessertAutre, 120),
-        p.ajoute ? 'oui' : 'non', now, clean_(p.aperoAutre, 120), pickList_(p.vin, ALLOWED.vin)
+        p.ajoute ? 'oui' : 'non', now, clean_(p.aperoAutre, 120), (pickList_(p.vin, ALLOWED.vin) || 'aucun')
       ];
       if (index[id]) {
         rep.getRange(index[id], 1, 1, REP_HEAD.length).setValues([row]);
