@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repas de Noël : choisissez votre menu</title>
+  <meta name="description" content="Indiquez ce que chaque personne de votre famille mange au repas de Noël.">
+  <meta name="robots" content="noindex">
+  <link rel="preload" href="fonts/reddit-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <header class="hero">
+    <div class="container hero-inner">
+      <p class="surtitle">Repas de Noël</p>
+      <h1>Composez votre repas de Noël</h1>
+      <p class="subtitle">Choisissez votre famille, puis indiquez ce que mange chaque personne. Répondez avant le <strong id="deadline">13 décembre</strong>.</p>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="container banners">
+      <p id="demo-banner" class="notice" hidden>Mode démonstration : les réponses restent dans ce navigateur et ne sont pas envoyées.</p>
+      <div id="load-error" class="notice notice-error" role="alert" hidden>
+        <p>Les réponses déjà enregistrées n'ont pas pu être chargées. Vérifiez votre connexion.</p>
+        <button type="button" class="btn btn-secondary" id="retry">Réessayez</button>
+      </div>
+    </div>
+
+    <section class="section section-alt" aria-labelledby="families-title">
+      <div class="container">
+        <p class="surtitle">Étape 1</p>
+        <h2 id="families-title">Choisissez votre famille</h2>
+        <ul class="family-list" id="families" aria-busy="true">
+          <li class="muted">Chargement des familles…</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="family-section" aria-labelledby="family-title" hidden>
+      <div class="container reading">
+        <p class="surtitle">Étape 2</p>
+        <h2 id="family-title" tabindex="-1"></h2>
+        <p class="notice">Toute personne disposant du lien peut modifier les réponses. Dépliez chaque personne pour renseigner ses choix, puis enregistrez.</p>
+        <form id="family-form" novalidate></form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p class="caption">Réponses attendues avant le <span id="deadline-footer">13 décembre</span>.</p>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

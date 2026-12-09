@@ -1,0 +1,392 @@
+{
+ "familles": [
+  {
+   "id": "marion",
+   "nom": "Famille Marion",
+   "personnes": [
+    {
+     "id": "marion-adulte-henri",
+     "prenom": "Henri",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-adulte-marie-laure",
+     "prenom": "Marie-Laure",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-adulte-claire",
+     "prenom": "Claire",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-adulte-remi",
+     "prenom": "Rémi",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-adulte-laurie",
+     "prenom": "Laurie",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-adulte-charly",
+     "prenom": "Charly",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-adulte-guigui",
+     "prenom": "Guigui",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-adulte-kate",
+     "prenom": "Kate",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-enfant-louise",
+     "prenom": "Louise",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-enfant-chloe",
+     "prenom": "Chloé",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-enfant-ben",
+     "prenom": "Ben",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-enfant-josh",
+     "prenom": "Josh",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-enfant-gab",
+     "prenom": "Gab",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-enfant-tibi",
+     "prenom": "Tibi",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-enfant-lola",
+     "prenom": "Lola",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": true
+    },
+    {
+     "id": "marion-enfant-hugo",
+     "prenom": "Hugo",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": true
+    }
+   ]
+  },
+  {
+   "id": "marion-iti",
+   "nom": "Famille Marion ITI",
+   "personnes": [
+    {
+     "id": "marion-iti-adulte-pierre",
+     "prenom": "Pierre",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-adulte-nanou",
+     "prenom": "Nanou",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-adulte-blandine",
+     "prenom": "Blandine",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-adulte-doudou",
+     "prenom": "Doudou",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-adulte-geoff",
+     "prenom": "Geoff",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-adulte-celine",
+     "prenom": "Céline",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-adulte-joan",
+     "prenom": "Joan",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-adulte-jo",
+     "prenom": "JO",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-enfant-alice",
+     "prenom": "Alice",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-enfant-jeanne",
+     "prenom": "Jeanne",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-enfant-martin",
+     "prenom": "Martin",
+     "type": "enfant",
+     "moinsDe10": true,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-enfant-mathilde",
+     "prenom": "Mathilde",
+     "type": "enfant",
+     "moinsDe10": true,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-enfant-oscar",
+     "prenom": "Oscar",
+     "type": "enfant",
+     "moinsDe10": true,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "marion-iti-enfant-lucas",
+     "prenom": "Lucas",
+     "type": "enfant",
+     "moinsDe10": true,
+     "presenceAConfirmer": false
+    }
+   ]
+  },
+  {
+   "id": "delorier",
+   "nom": "Famille Delorier",
+   "personnes": [
+    {
+     "id": "delorier-adulte-calou",
+     "prenom": "Calou",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "delorier-adulte-chouchou",
+     "prenom": "Chouchou",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "delorier-adulte-camille",
+     "prenom": "Camille",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "delorier-adulte-ben",
+     "prenom": "Ben",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "delorier-adulte-manon",
+     "prenom": "Manon",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "delorier-enfant-louison",
+     "prenom": "Louison",
+     "type": "enfant",
+     "moinsDe10": true,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "delorier-enfant-marceau",
+     "prenom": "Marceau",
+     "type": "enfant",
+     "moinsDe10": true,
+     "presenceAConfirmer": false
+    }
+   ]
+  },
+  {
+   "id": "troalen",
+   "nom": "Famille Troalen",
+   "personnes": [
+    {
+     "id": "troalen-adulte-philippe",
+     "prenom": "Philippe",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-adulte-christine",
+     "prenom": "Christine",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-adulte-rom",
+     "prenom": "Rom",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-adulte-alix",
+     "prenom": "Alix",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-adulte-niku",
+     "prenom": "Niku",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-adulte-gaut",
+     "prenom": "Gaut",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-adulte-kaori",
+     "prenom": "Kaori",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-adulte-patou",
+     "prenom": "Patou",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-adulte-dom",
+     "prenom": "Dom",
+     "type": "adulte",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-enfant-lola",
+     "prenom": "Lola",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-enfant-morgane",
+     "prenom": "Morgane",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-enfant-raph",
+     "prenom": "Raph",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-enfant-ninon",
+     "prenom": "Ninon",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-enfant-aimy",
+     "prenom": "Aïmy",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    },
+    {
+     "id": "troalen-enfant-jun",
+     "prenom": "Jün",
+     "type": "enfant",
+     "moinsDe10": false,
+     "presenceAConfirmer": false
+    }
+   ]
+  }
+ ]
+}
