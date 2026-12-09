@@ -14,7 +14,7 @@
   /* Accès aux données */
 
   function getJSON(url) {
-    return fetch(url).then(function (r) { if (!r.ok) { throw new Error(url); } return r.json(); });
+    return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) { throw new Error(url); } return r.json(); });
   }
 
   function demoLoad() {
@@ -26,7 +26,7 @@
     return {
       id: p.id, familleId: fid, famille: fnom, prenom: p.prenom, type: p.type,
       moinsDe10: p.moinsDe10 ? 'oui' : 'non', presence: p.presence, raclette: p.raclette,
-      typeRaclette: p.typeRaclette, accessoires: p.accessoires, huitres: p.huitres, foieGras: p.foieGras,
+      typeRaclette: p.typeRaclette, accessoires: p.accessoires, aperoAutre: p.aperoAutre || '', huitres: p.huitres, foieGras: p.foieGras,
       saumon: p.saumon, apero: p.apero, dessert: p.dessert, dessertAutre: p.dessertAutre,
       ajoute: p.ajoute ? 'oui' : 'non', maj: new Date().toISOString()
     };
@@ -192,10 +192,10 @@
     if (r) {
       a = { presence: r.presence || '', raclette: r.raclette || 'aucune', types: (r.typeRaclette || []).slice(), acc: (r.accessoires || []).slice(),
         huitres: String(Number(r.huitres) || 0), foie: Number(r.foieGras) || 0, saumon: r.saumon || 'non',
-        apero: (r.apero || []).slice(), dessert: (r.dessert || []).slice(), autre: r.dessertAutre || '' };
+        apero: (r.apero || []).slice(), dessert: (r.dessert || []).slice(), autre: r.dessertAutre || '', aperoAutre: r.aperoAutre || '' };
     } else {
       a = { presence: p.presenceAConfirmer ? 'incertain' : '', raclette: '', types: [], acc: [], huitres: '', foie: 0, saumon: '',
-        apero: [], dessert: [], autre: '' };
+        apero: [], dessert: [], autre: '', aperoAutre: '' };
     }
     var ans = {};
     if (r) {
@@ -233,7 +233,7 @@
       huitres: off ? 0 : (Number(a.huitres) || 0),
       foieGras: off ? 0 : Math.max(0, Math.min(state.menu.foieGras.max, Number(a.foie) || 0)),
       saumon: off ? 'non' : (a.saumon || 'non'),
-      apero: off ? [] : a.apero, dessert: off ? [] : a.dessert, dessertAutre: off ? '' : (a.autre || '').trim()
+      apero: off ? [] : a.apero, aperoAutre: off ? '' : (a.aperoAutre || '').trim(), dessert: off ? [] : a.dessert, dessertAutre: off ? '' : (a.autre || '').trim()
     };
   }
 
@@ -249,7 +249,7 @@
       case 'huitres': return label(m.huitres, a.huitres);
       case 'foie': return a.foie + (a.foie > 1 ? ' tranches' : ' tranche');
       case 'saumon': return a.saumon === 'oui' ? 'Oui' : 'Non';
-      case 'apero': return list(a.apero);
+      case 'apero': return list(a.apero.concat(a.aperoAutre ? [a.aperoAutre] : []));
       case 'dessert': return list(a.dessert.concat(a.autre ? [a.autre] : []));
     }
     return '';
@@ -293,7 +293,8 @@
         break;
       case 'apero':
         h = '<p class="help">Plusieurs choix possibles, sans quantité.</p>' + multi('apero', m.apero.boissons) +
-          '<fieldset class="subgroup"><legend>Softs</legend>' + multi('apero', m.apero.softs) + '</fieldset>';
+          '<fieldset class="subgroup"><legend>Softs</legend>' + multi('apero', m.apero.softs) + '</fieldset>' +
+          '<div class="field"><label for="q-apero-autre">Autre boisson, précisez</label><input type="text" id="q-apero-autre" data-k="aperoAutre" maxlength="120" autocomplete="off" value="' + esc(a.aperoAutre) + '"></div>';
         break;
       case 'dessert':
         h = '<p class="help">Plusieurs choix possibles.</p>' + multi('dessert', m.dessert) +
@@ -365,7 +366,7 @@
     else if (t.type === 'checkbox') { a[k] = $$('input[data-k="' + k + '"]:checked', $('#wiz-panel')).map(function (i) { return i.value; }); }
     else if (k === 'foie') { a.foie = Math.max(0, Math.min(state.menu.foieGras.max, parseInt(t.value, 10) || 0)); }
     else { a[k] = t.value; }
-    w.ans[k === 'autre' ? 'dessert' : k] = true;
+    w.ans[k === 'autre' ? 'dessert' : (k === 'aperoAutre' ? 'apero' : k)] = true;
     persistAns(w);
     w.dirty = true;
     $('#wiz-status').textContent = '';
@@ -493,8 +494,9 @@
       renderFamilies();
       bind();
       return loadRemote();
-    }).catch(function () {
-      $('#families').innerHTML = '<li class="notice notice-error" role="alert"><p>Le menu n’a pas pu être chargé. Rechargez la page.</p></li>';
+    }).catch(function (err) {
+      var msg = String(err && err.message || err);
+      $('#families').innerHTML = '<li class="notice notice-error" role="alert"><p>Le menu n’a pas pu être chargé. Rechargez la page. <span class="caption">(' + esc(msg) + ')</span></p></li>';
     });
   }
 
