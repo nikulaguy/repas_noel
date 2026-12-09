@@ -144,8 +144,7 @@ input[type="text"], input[type="number"] { font: inherit; color: var(--foregroun
 .todo { font-weight: 700; }
 .btn-small { min-height: 48px; padding: var(--base-2) var(--base-4); }
 
-.in-wizard .hero-inner, .in-wizard .banners { display: none; }
-.in-wizard .hero { padding-block: var(--base-2); }
+.in-wizard .hero, .in-wizard .banners { display: none; }
 #wizard-section { background: var(--background-default-alt); min-height: 100vh; display: flex; flex-direction: column; }
 .mini-header { position: sticky; top: 0; z-index: 10; background: var(--background-default); border-bottom: 1px solid var(--border-subtle); }
 .mini-inner { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: var(--base-2); min-height: 64px; }
@@ -198,6 +197,7 @@ dialog::backdrop { background: rgba(60, 60, 86, .65); }
 .logo-link { display: inline-block; line-height: 0; border-radius: var(--rounded-lg); }
 .logo-link .logo { display: block; width: auto; height: 56px; }
 .is-home .logo-link .logo { height: 96px; }
-.in-wizard .logo-bar { margin-bottom: 0; }
-.in-wizard .logo-link .logo { height: 40px; }
+.logo-row { display: flex; justify-content: center; padding-top: var(--base-2); --logo-gap: var(--background-default); }
+.logo-row .logo-link .logo { height: 32px; }
+.mini-inner { min-height: 56px; }
 .logo-link:focus-visible { outline: 3px solid var(--brand-primary); outline-offset: 4px; }

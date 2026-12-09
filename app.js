@@ -104,6 +104,7 @@
     $('#wizard-section').hidden = view !== 'wizard';
     document.body.classList.toggle('in-wizard', view === 'wizard');
     document.body.classList.toggle('is-home', view === 'family');
+    (view === 'wizard' ? $('#logo-slot') : document.querySelector('.logo-bar')).appendChild($('#logo'));
     var h = view === 'family' ? $('#families-title') : view === 'people' ? $('#family-title') : $('#wizard-title');
     h.focus({ preventScroll: true });
     window.scrollTo(0, 0);
