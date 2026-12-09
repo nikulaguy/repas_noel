@@ -63,6 +63,21 @@
       .then(function (j) { if (!j.ok) { throw new Error(j.error || 'api'); } return j; });
   }
 
+  function apiReset(id, fid) {
+    if (!API_URL) {
+      var d = demoLoad();
+      d.people = d.people.filter(function (x) { return x.id !== id; });
+      localStorage.setItem(DEMO_KEY, JSON.stringify(d));
+      return Promise.resolve({ ok: true });
+    }
+    return fetch(API_URL, {
+      method: 'POST', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'reset', familleId: fid, id: id })
+    }).then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) { throw new Error(j.error || 'api'); } return j; });
+  }
+
   /* Modèle */
 
   function famById(id) { return state.guests.familles.filter(function (f) { return f.id === id; })[0]; }
@@ -146,10 +161,11 @@
     var meta = [p.type === 'enfant' ? 'Enfant' : 'Adulte'];
     if (p.moinsDe10) { meta.push('Moins de 10 ans'); }
     var full = r && missingKeys(newWiz(p)).length === 0;
-    return '<li><button type="button" class="family-card person-card" data-pick="' + esc(p.id) + '">' +
+    var trash = r ? '<button type="button" class="icon-btn reset-btn" data-reset="' + esc(p.id) + '" aria-label="Supprimer les infos de ' + esc(p.prenom) + '"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>' : '';
+    return '<li><button type="button" class="family-card person-card' + (r ? ' has-reset' : '') + '" data-pick="' + esc(p.id) + '">' +
       '<span class="family-name">' + esc(p.prenom) + '</span>' +
       '<span class="person-meta">' + esc(meta.join(' · ')) + '</span>' +
-      '<span class="family-status">' + (r ? 'Enregistré : <span class="' + (full ? 'st-ok' : 'st-ko') + '">' + (full ? 'complet' : 'incomplet') + '</span>' : 'À renseigner') + '</span></button></li>';
+      '<span class="family-status">' + (r ? 'Enregistré : <span class="' + (full ? 'st-ok' : 'st-ko') + '">' + (full ? 'complet' : 'incomplet') + '</span>' : 'À renseigner') + '</span></button>' + trash + '</li>';
   }
 
   function renderPeople() {
@@ -474,10 +490,44 @@
       .then(function () { saving = false; });
   }
 
+  var resetTarget = null;
+  function askReset(id) {
+    var p = familyPeople(famById(state.famId)).filter(function (x) { return x.id === id; })[0];
+    if (!p || saving) { return; }
+    resetTarget = p;
+    dlgSet({ title: 'Supprimer les infos de ' + p.prenom + ' ?', msg: 'Est-ce que vous êtes sûr de vouloir supprimer les infos de cette personne ?', state: 'confirm',
+      actions: [{ id: 'reset-close', label: 'Annuler' }, { id: 'reset-go', label: 'Supprimer', primary: true }] });
+    dlgOpen();
+    var first = $('#save-actions button'); if (first) { first.focus(); }
+  }
+  function doReset() {
+    var p = resetTarget;
+    if (!p || saving) { return; }
+    saving = true;
+    dlgSet({ spinner: true, title: 'Suppression en cours', msg: 'Merci de patienter…', state: 'saving' });
+    apiReset(p.id, state.famId)
+      .then(function () { return apiGet(); })
+      .then(function (data) {
+        state.remote = { people: data.people || [], familles: data.familles || [] };
+        try { localStorage.removeItem(ANS_KEY + p.id); } catch (e) { /* ignoré */ }
+        if (p.ajoute) { state.added[state.famId] = (state.added[state.famId] || []).filter(function (x) { return x.id !== p.id; }); }
+        renderPeople(); renderFamilies();
+        dlgSet({ title: 'Infos supprimées', msg: 'Les infos de ' + p.prenom + ' sont supprimées.', state: 'done', actions: [{ id: 'reset-close', label: 'Fermer', primary: true }] });
+        $('#save-title').focus();
+      })
+      .catch(function () {
+        dlgSet({ title: 'Échec de la suppression', msg: 'Les infos de ' + p.prenom + ' n’ont pas été supprimées. Vérifiez votre connexion puis réessayez.', state: 'error',
+          actions: [{ id: 'reset-close', label: 'Fermer' }, { id: 'reset-go', label: 'Réessayer', primary: true }] });
+        $('#save-title').focus();
+      })
+      .then(function () { saving = false; });
+  }
   function dlgAction(id) {
     var w = state.wiz;
     if (id === 'retry') { dlg().close(); save(); return; }
+    if (id === 'reset-go') { doReset(); return; }
     dlg().close();
+    if (id === 'reset-close') { var rb = $('#family-title'); if (rb) { rb.focus({ preventScroll: true }); } return; }
     if (id === 'list') { state.wiz = null; renderPeople(); show('people'); }
     else if (id === 'continue') { var m = missingKeys(w); goStep(m.length ? m[0] : w.step); }
     else if (id === 'presence') { goStep('presence'); }
@@ -521,6 +571,8 @@
     var people = $('#people');
     people.addEventListener('click', function (e) {
       var b = e.target.closest('[data-pick]');
+      var rs = e.target.closest('[data-reset]');
+      if (rs) { askReset(rs.dataset.reset); return; }
       if (b) { openPerson(b.dataset.pick); }
       if (e.target.id === 'add-btn') { addGuest(); }
     });

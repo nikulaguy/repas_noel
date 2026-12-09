@@ -229,3 +229,8 @@ body.is-loading > :not(#loader) { visibility: hidden; animation: showFs 0s 3.2s 
   #loader { display: none; }
   body.is-loading > :not(#loader) { visibility: visible; animation: none; }
 }
+
+/* Réinitialisation d'une personne */
+.people-list > li { position: relative; }
+.person-card.has-reset { padding-right: calc(var(--base-4) + 48px + var(--base-3)); }
+.reset-btn { position: absolute; top: var(--base-3); right: var(--base-3); }

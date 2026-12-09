@@ -160,6 +160,16 @@ function doPost(e) {
   }
   try {
     var d = JSON.parse(e.postData.contents);
+    if (d.action === 'reset') {
+      var rid = String(d.id || ''), rfid = String(d.familleId || '');
+      if (!/^[a-z0-9\-]{3,80}$/.test(rid) || !/^[a-z0-9\-]{2,40}$/.test(rfid) || rid.indexOf(rfid + '-') !== 0) { return json_({ ok: false, error: 'id' }); }
+      var rs = sheet_(REP, REP_HEAD), rl = rs.getLastRow();
+      if (rl > 1) {
+        var ids = rs.getRange(2, 1, rl - 1, 1).getValues();
+        for (var k = ids.length - 1; k >= 0; k--) { if (String(ids[k][0]) === rid) { rs.deleteRow(k + 2); } }
+      }
+      return json_({ ok: true });
+    }
     if (d.action !== 'save') { return json_({ ok: false, error: 'action' }); }
     var fid = String(d.familleId || '');
     if (!/^[a-z0-9\-]{2,40}$/.test(fid)) { return json_({ ok: false, error: 'familleId' }); }
