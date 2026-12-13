@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="preload" href="../fonts/reddit-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css?v=12">
-  <link rel="stylesheet" href="dashboard.css?v=4">
+  <link rel="stylesheet" href="dashboard.css?v=6">
 </head>
 <body class="dash">
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -51,6 +51,7 @@
         <button type="button" class="btn btn-secondary" id="copy-list">Copier la liste en texte</button>
         <p class="status" id="export-status" role="status" aria-live="polite"></p>
       </div>
+      <div class="js-extras"></div>
       <div id="courses"></div>
     </section>
 
@@ -60,14 +61,18 @@
         <button type="button" class="btn btn-primary" id="rep-fill">Répartir le non attribué</button>
         <button type="button" class="btn btn-secondary" id="rep-reset">Tout recalculer</button>
         <button type="button" class="btn btn-secondary" id="rep-copy">Copier en texte</button>
+        <button type="button" class="btn btn-secondary" id="rep-print">Exporter en PDF</button>
         <button type="button" class="btn btn-secondary" id="rep-csv">Télécharger (CSV)</button>
         <p class="status" id="rep-status" role="status" aria-live="polite"></p>
       </div>
+      <div class="js-extras"></div>
+      <div id="rep-people"></div>
       <div id="repart"></div>
     </section>
   </main>
 
+  <div id="print-area" aria-hidden="true"></div>
   <script src="../config.js?v=3"></script>
-  <script src="dashboard.js?v=9"></script>
+  <script src="dashboard.js?v=11"></script>
 </body>
 </html>

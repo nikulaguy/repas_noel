@@ -68,3 +68,37 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .rep-move { min-height: 44px; font: inherit; font-size: 14px; max-width: 100%; border: 1px solid var(--foreground-subtle); border-radius: var(--rounded-lg); padding: 0 var(--base-2); background: var(--background-default); }
 .rep-line .icon-btn { justify-self: end; }
 @media (prefers-reduced-motion: no-preference) { .rep-card { transition: outline-color .15s; } }
+
+/* Ajouts */
+.add-box { background: var(--background-default); border: 1px solid var(--border-subtle); border-radius: var(--rounded-lg); padding: var(--base-3) var(--base-4); }
+.add-box summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.add-form { display: grid; gap: var(--base-3); margin-top: var(--base-3); border: 0; padding: 0; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
+.add-form legend { font-weight: 700; padding: 0; margin-bottom: var(--base-2); }
+.add-form label:not(.choice) { display: grid; gap: var(--base-1); font-size: 14px; font-weight: 500; }
+.add-form input[type="text"], .add-form input[type="number"], .add-form select { min-height: 44px; font: inherit; padding: 0 var(--base-3); border: 1px solid var(--foreground-subtle); border-radius: var(--rounded-lg); background: var(--background-default); }
+.add-form > .status, .add-form > .muted, .add-form > .choice { grid-column: 1 / -1; }
+.add-box h4 { margin-top: var(--base-4); }
+.add-item { display: flex; flex-wrap: wrap; gap: var(--base-3); align-items: center; justify-content: space-between; padding-block: var(--base-1); }
+.rep-export { justify-self: start; }
+
+/* Impression et PDF */
+#print-area { display: none; }
+@media print {
+  @page { size: A4; margin: 16mm; }
+  body > *:not(#print-area) { display: none !important; }
+  #print-area { display: block; color: #3C3C56; font-size: 12pt; }
+  .pp-page { break-after: page; }
+  .pp-page:last-child { break-after: auto; }
+  .pp-head { border-bottom: 3px solid #004C61; padding-bottom: 8pt; margin-bottom: 14pt; }
+  .pp-kicker { text-transform: uppercase; font-size: 10pt; letter-spacing: .08em; color: #00778F; font-weight: 700; margin: 0; }
+  .pp-page h1 { font-size: 26pt; color: #004C61; margin: 2pt 0 0; line-height: 1.1; }
+  .pp-fam { font-size: 15pt; font-weight: 700; margin: 4pt 0 0; }
+  .pp-page h2 { font-size: 13pt; color: #004C61; margin: 14pt 0 4pt; break-after: avoid; }
+  .pp-page table { width: 100%; font-size: 11pt; break-inside: auto; }
+  .pp-page tr { break-inside: avoid; }
+  .pp-page thead th { background: #E9F9F9; color: #004C61; }
+  .pp-page th, .pp-page td { padding: 4pt 6pt; border-top: 1px solid #CCCCDB; }
+  .pp-box { width: 18pt; text-align: center; }
+  .pp-page td.num { white-space: nowrap; }
+  .pp-foot { margin-top: 16pt; font-size: 9.5pt; color: #62627F; }
+}

@@ -340,6 +340,9 @@
       return line('Autre dessert : ' + k.label, k.conf, k.pot, F.pcs('portion', 'portions'), pl(k.pot, 'demande', 'demandes') + ' × 1 portion. Saisies : ' + k.saisies.join(', ') + '. Produit et format à décider');
     });
     add('Autres demandes (saisies libres regroupées)', freeA.concat(freeD));
+    add('Ajouts manuels', rep.extras.map(function (x) {
+      return { label: x.label, conf: x.qty, pot: x.qty, fmt: function (v) { return n2(v) + ' ' + x.unit; }, note: 'Ajout manuel' };
+    }));
     return { cats: cats, c: c, p: p };
   }
 
@@ -454,14 +457,20 @@
   var PRIX_RACLETTE = { 'nature': 18, 'fumée': 20, 'poivre': 20, 'truffe': 30 };
   var PRIX_DESSERT = { 'Mandarine': 0.4, 'Litchi': 0.3, 'Mousse au chocolat': 1.2, 'Financier': 0.8 };
   var TRASH = '<svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>';
-  var rep = { a: {}, init: false }, repCtx = { items: [], fams: [] }, repSig = '';
+  var rep = { a: {}, init: false, inc: {}, extras: [], people: [] }, repCtx = { items: [], fams: [] }, repSig = '';
 
   try { var saved = JSON.parse(localStorage.getItem(REP_KEY)); if (saved && saved.a) { rep = saved; } } catch (e) { /* stockage indisponible */ }
+  rep.inc = rep.inc || {}; rep.extras = rep.extras || []; rep.people = rep.people || [];
   function repSave() { try { localStorage.setItem(REP_KEY, JSON.stringify(rep)); } catch (e) { /* stockage indisponible */ } }
   function rnd(v, step) { var s = String(step), d = s.indexOf('.') < 0 ? 0 : s.split('.')[1].length; return Number(v.toFixed(d)); }
   function repSay(msg) { $('#rep-status').textContent = msg; }
   function eur(v) { return '≈ ' + n2(Math.round(v)) + ' €'; }
-  function qtxt(it, q) { return n2(q) + ' ' + it.unit; }
+  var UNITS = ['kg', 'g', 'L', 'bouteilles', 'pièces', 'tranches', 'paquets', 'boîtes', 'sachets', 'portions'];
+  function qtxt(it, q) {
+    var u = it.unit;
+    if (q < 2) { u = u.replace(/^(\S+?)s\b/, '$1').replace(/ verts$/, ' vert'); }
+    return n2(q) + ' ' + u;
+  }
 
   /* Unité d'achat, pas, prix indicatif (en € par unité) et rayon. Null : exclu de la répartition */
   function repMeta(cat, label) {
@@ -499,6 +508,7 @@
   function repItems() {
     var d = buildCourses(), items = [];
     d.cats.forEach(function (cat) {
+      if (cat.title === 'Ajouts manuels') { return; }
       cat.rows.forEach(function (r) {
         var m = repMeta(cat.title, r.label);
         if (!m) { return; }
@@ -507,18 +517,32 @@
         if (need > 0) { items.push({ key: r.label, label: m.label || r.label, unit: m.unit, step: m.step, price: m.price, rayon: m.rayon, need: need }); }
       });
     });
+    rep.extras.forEach(function (x) {
+      items.push({ key: 'extra:' + x.id, label: x.label, unit: x.unit, step: /^(kg|L)$/.test(x.unit) ? 0.1 : 1, price: x.price > 0 ? x.price : 2, rayon: x.rayon, need: x.qty, extra: true });
+    });
     return items;
   }
 
+  function famStats(f) {
+    var w = 0, n = 0, wAll = 0, nAll = 0;
+    peopleOf(f).forEach(function (p) {
+      var r = rowOf(p.id), k = p.type === 'enfant' ? KID_W : 1;
+      wAll += k; nAll++;
+      if (r && (r.presence === 'oui' || r.presence === 'incertain')) { n++; w += k; }
+    });
+    return { n: n, w: w, nAll: nAll, wAll: wAll };
+  }
+  function famIncluded(f) { var v = rep.inc[f.id]; return v == null ? REP_EXCL.indexOf(f.id) < 0 : !!v; }
   function repFams() {
-    return state.guests.familles.filter(function (f) { return REP_EXCL.indexOf(f.id) < 0; }).map(function (f) {
-      var w = 0, n = 0;
-      peopleOf(f).forEach(function (p) {
-        var r = rowOf(p.id);
-        if (r && (r.presence === 'oui' || r.presence === 'incertain')) { n++; w += p.type === 'enfant' ? KID_W : 1; }
-      });
-      return { id: f.id, nom: f.nom, n: n, w: w };
-    }).filter(function (f) { return f.w > 0; });
+    var out = [];
+    state.guests.familles.forEach(function (f) {
+      if (!famIncluded(f)) { return; }
+      var st = famStats(f);
+      if (st.w === 0 && rep.inc[f.id]) { out.push({ id: f.id, nom: f.nom, n: st.nAll, w: st.wAll }); }
+      else if (st.w > 0) { out.push({ id: f.id, nom: f.nom, n: st.n, w: st.w }); }
+    });
+    rep.people.forEach(function (g) { out.push({ id: g.id, nom: g.nom, n: g.ad + g.en, w: g.ad + KID_W * g.en }); });
+    return out;
   }
 
   function assignedOf(it, fams) {
@@ -606,6 +630,7 @@
           '<button type="button" class="icon-btn" data-del aria-label="Retirer ' + esc(it.label) + ' de ' + esc(f.nom) + '">' + TRASH + '</button></li>';
       });
       html += '<section class="rep-card" data-fam="' + esc(f.id) + '" aria-labelledby="rep-h-' + esc(f.id) + '"><h3 id="rep-h-' + esc(f.id) + '" tabindex="-1">' + esc(f.nom) + '</h3>' +
+        '<button type="button" class="btn btn-secondary rep-export" data-print="' + esc(f.id) + '" aria-label="Exporter la liste de ' + esc(f.nom) + '">Exporter cette liste</button>' +
         '<p class="rep-meta">' + f.n + (f.n > 1 ? ' personnes' : ' personne') + ' · ' + eur(val[f.id]) + ' (cible ' + eur(total * f.w / wsum) + ')</p>' +
         (lines ? '<ul class="rep-list">' + lines + '</ul>' : '<p class="muted">Rien d’attribué.</p>') + '</section>';
     });
@@ -626,7 +651,7 @@
       (extra ? '<h4>Quantités en trop</h4><ul class="list-plain">' + extra + '</ul>' : '') + '</section></div>';
 
     html += '<section class="cat" aria-labelledby="rep-hyp"><h3 id="rep-hyp">Règles de la répartition</h3><ul class="list-plain">' +
-      '<li>Calou et Chouchou, Patou et Dom ne sont pas dans la répartition.</li>' +
+      '<li>Par défaut, Calou et Chouchou, Patou et Dom ne sont pas dans la répartition. Cochez-les dans « Familles et personnes dans la répartition » pour les ajouter, ou ajoutez d’autres personnes.</li>' +
       '<li>Huîtres, foie gras et leurs accompagnements (pain de mie, échalotes, vinaigre) sont exclus. Les citrons jaunes ne comptent que pour le saumon.</li>' +
       '<li>Poids de chaque famille : 1 par adulte et ' + n2(KID_W) + ' par enfant, personnes présentes et pas encore sûres. La cible de chaque famille est sa part du total en valeur.</li>' +
       '<li>La valeur utilise des prix indicatifs par produit, non sourcés, uniquement pour équilibrer. Les quantités à acheter sont celles de l’onglet Courses, colonne « avec les pas sûrs », arrondies à l’unité d’achat.</li>' +
@@ -634,6 +659,7 @@
       '<li>Vos modifications sont enregistrées dans ce navigateur uniquement. Si les réponses changent, la différence apparaît dans « Non attribué » ou « Quantités en trop ».</li></ul></section>';
 
     $('#repart').innerHTML = html;
+    renderPeople();
     repSig = JSON.stringify([items.map(function (i) { return [i.key, i.need]; }), fams.map(function (f) { return [f.id, f.w]; })]);
   }
 
@@ -741,11 +767,150 @@
     $('#rep-fill').addEventListener('click', function () { autoFill(repCtx.items, repCtx.fams); repSave(); renderRepart(); repSay('Le non attribué a été réparti.'); });
     $('#rep-reset').addEventListener('click', function () {
       if (!window.confirm('Recalculer toute la répartition ? Vos modifications manuelles seront perdues.')) { return; }
-      rep = { a: {}, init: true };
+      rep.a = {}; rep.init = true;
       autoFill(repCtx.items, repCtx.fams); repSave(); renderRepart(); repSay('Répartition recalculée.');
     });
     $('#rep-csv').addEventListener('click', exportRepart);
     $('#rep-copy').addEventListener('click', copyRepart);
+  }
+
+  /* Ajouts : produits, familles et personnes */
+
+  function allUpdate() { renderCourses(); renderRepart(); }
+
+  function extrasFormHTML() {
+    return '<details class="add-box"><summary>Ajouter un produit à la liste de courses</summary>' +
+      '<form class="add-form" data-extra-form novalidate>' +
+      '<label>Produit<input type="text" name="label" required autocomplete="off"></label>' +
+      '<label>Quantité<input type="number" name="qty" min="0" step="any" inputmode="decimal" required></label>' +
+      '<label>Unité<select name="unit">' + UNITS.map(function (u) { return '<option>' + u + '</option>'; }).join('') + '</select></label>' +
+      '<label>Rayon<select name="rayon">' + RAYONS.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Prix indicatif par unité, en € (facultatif)<input type="number" name="price" min="0" step="any" inputmode="decimal"></label>' +
+      '<button type="submit" class="btn btn-primary">Ajouter</button>' +
+      '<p class="status" role="status" aria-live="polite" data-form-msg></p></form>' +
+      '<div class="extras-list"></div></details>';
+  }
+  function updateExtrasList() {
+    var html = rep.extras.length ? '<h4>Produits ajoutés</h4><ul class="list-plain">' + rep.extras.map(function (x) {
+      return '<li class="add-item"><span>' + esc(x.label) + ' : ' + esc(n2(x.qty)) + ' ' + esc(x.unit) + ' (' + esc(x.rayon) + ')</span><button type="button" class="btn btn-secondary" data-extra-del="' + esc(x.id) + '" aria-label="Supprimer ' + esc(x.label) + '">Supprimer</button></li>';
+    }).join('') + '</ul>' : '';
+    $$('.extras-list').forEach(function (el) { el.innerHTML = html; });
+  }
+
+  function peopleHTML() {
+    var fams = state.guests ? state.guests.familles : [];
+    return '<details class="add-box"><summary>Familles et personnes dans la répartition</summary>' +
+      '<fieldset class="add-form"><legend>Familles prises en compte</legend>' + fams.map(function (f) {
+        var st = famStats(f), on = famIncluded(f);
+        return '<label class="choice"><input type="checkbox" data-inc="' + esc(f.id) + '"' + (on ? ' checked' : '') + '><span>' + esc(f.nom) + ' (' + st.n + ' présent' + (st.n > 1 ? 's' : '') + ')' + (on && st.w === 0 ? ', comptée avec tous ses membres' : '') + '</span></label>';
+      }).join('') + '</fieldset>' +
+      '<form class="add-form" data-people-form novalidate><p class="muted">Ajouter d’autres personnes qui participent aux courses.</p>' +
+      '<label>Nom<input type="text" name="nom" required autocomplete="off"></label>' +
+      '<label>Adultes<input type="number" name="ad" min="0" step="1" value="1" inputmode="numeric"></label>' +
+      '<label>Enfants<input type="number" name="en" min="0" step="1" value="0" inputmode="numeric"></label>' +
+      '<button type="submit" class="btn btn-primary">Ajouter</button>' +
+      '<p class="status" role="status" aria-live="polite" data-form-msg></p></form>' +
+      (rep.people.length ? '<h4>Personnes ajoutées</h4><ul class="list-plain">' + rep.people.map(function (g) {
+        return '<li class="add-item"><span>' + esc(g.nom) + ' : ' + g.ad + ' adulte' + (g.ad > 1 ? 's' : '') + ', ' + g.en + ' enfant' + (g.en > 1 ? 's' : '') + '</span><button type="button" class="btn btn-secondary" data-people-del="' + esc(g.id) + '" aria-label="Supprimer ' + esc(g.nom) + '">Supprimer</button></li>';
+      }).join('') + '</ul>' : '') + '</details>';
+  }
+  function renderPeople(force) {
+    var box = $('#rep-people'), open = box.querySelector('details') && box.querySelector('details').open;
+    if (!force && box.contains(document.activeElement)) { return; }
+    box.innerHTML = peopleHTML();
+    if (open) { box.querySelector('details').open = true; }
+  }
+
+  function bindAdds() {
+    $$('.js-extras').forEach(function (el) { el.innerHTML = extrasFormHTML(); });
+    updateExtrasList();
+    document.addEventListener('submit', function (e) {
+      var f = e.target, msg = f.querySelector('[data-form-msg]');
+      if (f.hasAttribute('data-extra-form')) {
+        e.preventDefault();
+        var label = f.elements.label.value.trim(), qty = Number(f.elements.qty.value);
+        if (!label) { msg.textContent = 'Indiquez le nom du produit.'; f.elements.label.focus(); return; }
+        if (!(qty > 0)) { msg.textContent = 'Indiquez une quantité supérieure à 0.'; f.elements.qty.focus(); return; }
+        rep.extras.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: label, qty: qty, unit: f.elements.unit.value, rayon: f.elements.rayon.value, price: Number(f.elements.price.value) || 0 });
+        repSave(); updateExtrasList(); allUpdate();
+        $$('[data-extra-form]').forEach(function (x) { x.reset(); var m = x.querySelector('[data-form-msg]'); m.textContent = ''; });
+        f.querySelector('[data-form-msg]').textContent = label + ' ajouté. Dans la répartition, il est dans « Non attribué ».';
+        f.elements.label.focus();
+      } else if (f.hasAttribute('data-people-form')) {
+        e.preventDefault();
+        var nom = f.elements.nom.value.trim(), ad = Math.max(0, Math.floor(Number(f.elements.ad.value) || 0)), en = Math.max(0, Math.floor(Number(f.elements.en.value) || 0));
+        if (!nom) { msg.textContent = 'Indiquez un nom.'; f.elements.nom.focus(); return; }
+        if (ad + en < 1) { msg.textContent = 'Indiquez au moins une personne.'; f.elements.ad.focus(); return; }
+        rep.people.push({ id: 'x-' + Date.now().toString(36), nom: nom, ad: ad, en: en });
+        repSave(); allUpdate(); renderPeople(true);
+        $('#rep-people details').open = true;
+        $('#rep-people [data-form-msg]').textContent = nom + ' ajouté. Cliquez sur « Tout recalculer » pour rééquilibrer.';
+        $('#rep-people [name="nom"]').focus();
+      }
+    });
+    document.addEventListener('click', function (e) {
+      var x = e.target.closest('[data-extra-del]'), g = e.target.closest('[data-people-del]');
+      if (x) {
+        var id = x.getAttribute('data-extra-del');
+        rep.extras = rep.extras.filter(function (z) { return z.id !== id; }); delete rep.a['extra:' + id];
+        repSave(); updateExtrasList(); allUpdate(); repSay('Produit supprimé.');
+      } else if (g) {
+        var gid = g.getAttribute('data-people-del');
+        rep.people = rep.people.filter(function (z) { return z.id !== gid; });
+        repSave(); allUpdate(); renderPeople(true); $('#rep-people details').open = true; repSay('Personne supprimée de la répartition.');
+      }
+    });
+    document.addEventListener('change', function (e) {
+      var c = e.target.closest && e.target.closest('[data-inc]');
+      if (!c) { return; }
+      rep.inc[c.getAttribute('data-inc')] = c.checked;
+      repSave(); allUpdate(); renderPeople(true); $('#rep-people details').open = true;
+      repSay(c.checked ? 'Famille ajoutée à la répartition. Cliquez sur « Tout recalculer » pour rééquilibrer.' : 'Famille retirée, ses lignes sont dans « Non attribué ».');
+      var again = $('#rep-people [data-inc="' + c.getAttribute('data-inc') + '"]'); if (again) { again.focus(); }
+    });
+    $('#rep-print').addEventListener('click', function () { printRepart(null); });
+    $('#repart').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-print]');
+      if (b) { printRepart(b.getAttribute('data-print')); }
+    });
+    window.addEventListener('afterprint', function () { $('#print-area').innerHTML = ''; });
+  }
+
+  /* Export mis en page (impression ou PDF) */
+
+  function printRepart(famId) {
+    var fams = famId ? repCtx.fams.filter(function (f) { return f.id === famId; }) : repCtx.fams, items = repCtx.items;
+    var date = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    var foot = '<p class="pp-foot">Quantités estimées, arrondies à l’unité d’achat. Liste établie le ' + esc(date) + '.</p>';
+    var byRayon = function (rows) {
+      return RAYONS.map(function (r) {
+        var rr = rows.filter(function (x) { return x.it.rayon === r; });
+        return rr.length ? '<h2>' + esc(r) + '</h2><table><thead><tr><th scope="col" class="pp-box"><span class="sr-only">Fait</span></th><th scope="col">Produit</th><th scope="col" class="num">Quantité</th></tr></thead><tbody>' +
+          rr.map(function (x) { return '<tr><td class="pp-box">☐</td><th scope="row">' + esc(x.it.label) + '</th><td class="num">' + esc(qtxt(x.it, x.q)) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
+      }).join('');
+    };
+    var html = '';
+    if (!famId) {
+      html += '<section class="pp-page"><header class="pp-head"><p class="pp-kicker">Repas de Noël</p><h1>Qui apporte quoi</h1></header>' +
+        RAYONS.map(function (r) {
+          var rr = items.filter(function (it) { return it.rayon === r; });
+          return rr.length ? '<h2>' + esc(r) + '</h2><table><thead><tr><th scope="col">Produit</th><th scope="col" class="num">Total</th><th scope="col">Qui l’apporte</th></tr></thead><tbody>' +
+            rr.map(function (it) {
+              var who = fams.filter(function (f) { return ((rep.a[it.key] || {})[f.id] || 0) > 0; }).map(function (f) { return esc(f.nom) + ' : ' + esc(qtxt(it, rep.a[it.key][f.id])); });
+              var d = rnd(it.need - assignedOf(it, fams), it.step);
+              if (d > 0) { who.push('À attribuer : ' + esc(qtxt(it, d))); }
+              return '<tr><th scope="row">' + esc(it.label) + '</th><td class="num">' + esc(qtxt(it, it.need)) + '</td><td>' + who.join('<br>') + '</td></tr>';
+            }).join('') + '</tbody></table>' : '';
+        }).join('') + foot + '</section>';
+    }
+    fams.forEach(function (f) {
+      var rows = [];
+      items.forEach(function (it) { var q = (rep.a[it.key] || {})[f.id]; if (q > 0) { rows.push({ it: it, q: q }); } });
+      html += '<section class="pp-page"><header class="pp-head"><p class="pp-kicker">Repas de Noël</p><h1>Vos courses</h1><p class="pp-fam">' + esc(f.nom) + '</p></header>' +
+        (rows.length ? byRayon(rows) : '<p>Rien à acheter pour cette famille.</p>') + foot + '</section>';
+    });
+    $('#print-area').innerHTML = html;
+    window.print();
   }
 
   /* Rafraîchissement */
@@ -800,6 +965,7 @@
       });
     });
     bindRepart();
+    bindAdds();
     $('#refresh').addEventListener('click', refresh);
     $('#only-todo').addEventListener('change', renderFamilies);
     $('#export-csv').addEventListener('click', exportShopping);
