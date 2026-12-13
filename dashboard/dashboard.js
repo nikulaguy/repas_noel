@@ -132,7 +132,7 @@
   /* Onglet Courses : quantités à acheter (estimations) */
 
   var HYP = {
-    charcG: 100, cornichonG: 30, oeuf: 1, foieG: 50, saumonG: 60,
+    charcT: 4, patateG: 300, cornichonG: 30, oeuf: 1, foieG: 50, saumonG: 60,
     verres: 2, clVin: 12, clRhum: 4, clCassis: 2, citron: 0.5, clSoft: 25, clVinRepas: 25,
     btlVin: 75, btlSpirit: 70, btlSoft: 150,
     dessert: { 'Mandarine': [2, 'pièce'], 'Litchi': [5, 'pièce'], 'Mousse au chocolat': [1, 'portion'], 'Financier': [1, 'pièce'] }
@@ -180,7 +180,7 @@
 
   function aggregate(includeUncertain) {
     var m = state.menu;
-    var a = { n: 0, rac: {}, racSans: 0, racTot: 0, acc: {}, accPers: {}, h: 0, foie: 0, saumon: 0, apero: {}, vinCl: {}, vinSans: 0, dessert: {}, aperoFree: [], dessertFree: [] };
+    var a = { n: 0, rac: {}, racSans: 0, racTot: 0, racN: 0, acc: {}, accPers: {}, h: 0, foie: 0, saumon: 0, apero: {}, vinCl: {}, vinSans: 0, dessert: {}, aperoFree: [], dessertFree: [] };
     var inc = function (o, k, v) { o[k] = (o[k] || 0) + (v == null ? 1 : v); };
     var menuTok = function (arr) { return arr.map(function (t) { return { name: t, tok: tokens(t) }; }); };
     var aperoMenu = menuTok(m.apero.boissons.concat(m.apero.softs)), dessertMenu = menuTok(m.dessert);
@@ -200,7 +200,7 @@
         a.n++;
         var g = r.raclette === '100 g' ? 100 : r.raclette === '200 g' ? 200 : 0;
         if (g) {
-          a.racTot += g;
+          a.racTot += g; a.racN++;
           var ty = r.typeRaclette || [];
           if (ty.length) { ty.forEach(function (t) { inc(a.rac, t, g / ty.length); }); } else { a.racSans += g; }
           var ac = r.accessoires || [], ch = ac.filter(function (t) { return NON_CHARC.indexOf(t) < 0; });
@@ -208,7 +208,7 @@
             inc(a.accPers, t);
             if (t === 'Cornichon') { inc(a.acc, t, HYP.cornichonG); }
             else if (t === 'Œuf') { inc(a.acc, t, HYP.oeuf); }
-            else { inc(a.acc, t, HYP.charcG / ch.length); }
+            else { inc(a.acc, t, HYP.charcT / ch.length); }
           });
         }
         a.h += Number(r.huitres) || 0;
@@ -254,6 +254,7 @@
   var F = {
     g: function (v) { return v >= 1000 ? n2(Math.round(v / 10) / 100) + ' kg' : n2(Math.round(v)) + ' g'; },
     pcs: function (one, many) { return function (v) { var n = Math.ceil(v - 1e-9); return n2(n) + ' ' + (n > 1 ? many : one); }; },
+    kg: function (v) { return n2(Math.ceil(v / 100 - 1e-9) / 10) + ' kg'; },
     litres: function (v) { return '≈ ' + n2(Math.round(v / 10) / 10) + ' L'; },
     huitres: function (v) { return n2(v) + ' (' + n2(Math.round(v / 12 * 10) / 10) + ' douzaines)'; }
   };
@@ -275,12 +276,14 @@
     fro.push(line('Raclette, total', c.racTot, p.racTot, F.g, 'Somme des portions de 100 g et 200 g'));
     add('Fromage', fro);
 
-    add('Charcuterie et accompagnements', m.raclette.accessoires.map(function (t) {
+    var accRows = m.raclette.accessoires.map(function (t) {
       var np = p.accPers[t] || 0;
       if (t === 'Cornichon') { return line('Cornichons', c.acc[t], p.acc[t], F.g, pl(np, 'personne', 'personnes') + ' × ' + H.cornichonG + ' g'); }
       if (t === 'Œuf') { return line('Œufs', c.acc[t], p.acc[t], F.pcs('œuf', 'œufs'), pl(np, 'personne', 'personnes') + ' × ' + H.oeuf + ' œuf'); }
-      return line(t, c.acc[t], p.acc[t], F.g, pl(np, 'personne', 'personnes') + ', ' + H.charcG + ' g de charcuterie par personne répartis entre ses choix');
-    }));
+      return line(t, c.acc[t], p.acc[t], F.pcs('tranche', 'tranches'), pl(np, 'personne', 'personnes') + ', ' + H.charcT + ' tranches de charcuterie par personne réparties entre ses choix');
+    });
+    accRows.push(line('Pommes de terre', c.racN * H.patateG, p.racN * H.patateG, F.kg, pl(p.racN, 'personne', 'personnes') + ' avec raclette × ' + H.patateG + ' g'));
+    add('Charcuterie et accompagnements', accRows);
 
     add('Huîtres', [line('Huîtres', c.h, p.h, F.huitres, 'Total des 6 ou 12 huîtres demandées')]);
     add('Foie gras et saumon', [
@@ -328,7 +331,7 @@
     var H = HYP;
     return [
       'Raclette : portions de 100 g ou 200 g choisies, réparties à parts égales entre les types choisis.',
-      'Charcuterie : ' + H.charcG + ' g par personne ayant choisi du fromage, réparties entre ses charcuteries. Cornichons : ' + H.cornichonG + ' g par personne. Œufs : ' + H.oeuf + ' par personne.',
+      'Charcuterie : ' + H.charcT + ' tranches par personne ayant choisi de la raclette, réparties entre ses charcuteries. Pommes de terre : ' + H.patateG + ' g par personne ayant choisi de la raclette, arrondi au dixième de kg supérieur. Cornichons : ' + H.cornichonG + ' g par personne. Œufs : ' + H.oeuf + ' par personne.',
       'Foie gras : ' + H.foieG + ' g par personne. Saumon : ' + H.saumonG + ' g par personne.',
       'Apéro : ' + H.verres + ' verres par boisson demandée. Verre de vin, mousseux ou rosé : ' + H.clVin + ' cl. Ti Punch : ' + H.clRhum + ' cl de rhum et ' + H.citron + ' citron vert. Kir : ' + H.clCassis + ' cl de crème de cassis en plus du vin blanc. Soft ou eau pétillante : ' + H.clSoft + ' cl.',
       'Vin au repas : ' + H.clVinRepas + ' cl par personne, répartis entre ses types choisis. Les kirs comptent dans le blanc, le rosé de l’apéro dans le rosé.',
