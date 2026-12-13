@@ -132,7 +132,7 @@
   /* Onglet Courses : quantités à acheter (estimations) */
 
   var HYP = {
-    charcT: 4, patateG: 300, cornichonG: 30, oeuf: 1, foieG: 50, saumonG: 60,
+    painT: 2, echDz: 1, vinaigreDz: 8, citronDz: 1, citronSaumon: 0.25, selG: 1, gateauxG: 30, tomateG: 50, carotteG: 50, concombreG: 50, charcT: 4, patateG: 300, cornichonG: 30, oeuf: 1, foieG: 50, saumonG: 60,
     verres: 2, clVin: 12, clRhum: 4, clCassis: 2, citron: 0.5, clSoft: 25, clVinRepas: 25,
     btlVin: 75, btlSpirit: 70, btlSoft: 150,
     dessert: { 'Mandarine': [2, 'pièce'], 'Litchi': [5, 'pièce'], 'Mousse au chocolat': [1, 'portion'], 'Financier': [1, 'pièce'] }
@@ -254,6 +254,7 @@
   var F = {
     g: function (v) { return v >= 1000 ? n2(Math.round(v / 10) / 100) + ' kg' : n2(Math.round(v)) + ' g'; },
     pcs: function (one, many) { return function (v) { var n = Math.ceil(v - 1e-9); return n2(n) + ' ' + (n > 1 ? many : one); }; },
+    cl: function (v) { return n2(Math.ceil(v - 1e-9)) + ' cl'; },
     kg: function (v) { return n2(Math.ceil(v / 100 - 1e-9) / 10) + ' kg'; },
     litres: function (v) { return '≈ ' + n2(Math.round(v / 10) / 10) + ' L'; },
     huitres: function (v) { return n2(v) + ' (' + n2(Math.round(v / 12 * 10) / 10) + ' douzaines)'; }
@@ -289,6 +290,21 @@
     add('Foie gras et saumon', [
       line('Foie gras', c.foie * H.foieG, p.foie * H.foieG, F.g, pl(p.foie, 'personne', 'personnes') + ' × ' + H.foieG + ' g'),
       line('Saumon', c.saumon * H.saumonG, p.saumon * H.saumonG, F.g, pl(p.saumon, 'personne', 'personnes') + ' × ' + H.saumonG + ' g')
+    ]);
+
+    var dz = function (a) { return a.h / 12; };
+    add('Pain, assaisonnements et sauce', [
+      line('Pain de mie (toasts de foie gras)', c.foie * H.painT, p.foie * H.painT, F.pcs('tranche', 'tranches'), pl(p.foie, 'personne', 'personnes') + ' × ' + H.painT + ' tranches'),
+      line('Échalotes (sauce des huîtres)', dz(c) * H.echDz, dz(p) * H.echDz, F.pcs('échalote', 'échalotes'), n2(Math.round(dz(p) * 10) / 10) + ' douzaines × ' + H.echDz + ' échalote'),
+      line('Vinaigre de vin rouge (sauce des huîtres)', dz(c) * H.vinaigreDz, dz(p) * H.vinaigreDz, F.cl, n2(Math.round(dz(p) * 10) / 10) + ' douzaines × ' + H.vinaigreDz + ' cl'),
+      line('Citrons jaunes (huîtres et saumon)', dz(c) * H.citronDz + c.saumon * H.citronSaumon, dz(p) * H.citronDz + p.saumon * H.citronSaumon, F.pcs('citron', 'citrons'), n2(Math.round(dz(p) * 10) / 10) + ' douzaines × ' + H.citronDz + ' citron, ' + pl(p.saumon, 'personne', 'personnes') + ' saumon × ' + n2(H.citronSaumon) + ' citron'),
+      line('Fleur de sel', c.n * H.selG, p.n * H.selG, F.g, p.n + ' personnes × ' + H.selG + ' g')
+    ]);
+    add('Gâteaux apéro et crudités', [
+      line('Gâteaux apéro', c.n * H.gateauxG, p.n * H.gateauxG, F.g, p.n + ' personnes × ' + H.gateauxG + ' g'),
+      line('Tomates cerises', c.n * H.tomateG, p.n * H.tomateG, F.g, p.n + ' personnes × ' + H.tomateG + ' g'),
+      line('Carottes', c.n * H.carotteG, p.n * H.carotteG, F.g, p.n + ' personnes × ' + H.carotteG + ' g'),
+      line('Concombre', c.n * H.concombreG, p.n * H.concombreG, F.g, p.n + ' personnes × ' + H.concombreG + ' g')
     ]);
 
     var apRows = [];
@@ -332,6 +348,8 @@
     return [
       'Raclette : portions de 100 g ou 200 g choisies, réparties à parts égales entre les types choisis.',
       'Charcuterie : ' + H.charcT + ' tranches par personne ayant choisi de la raclette, réparties entre ses charcuteries. Pommes de terre : ' + H.patateG + ' g par personne ayant choisi de la raclette, arrondi au dixième de kg supérieur. Cornichons : ' + H.cornichonG + ' g par personne. Œufs : ' + H.oeuf + ' par personne.',
+      'Pain de mie : ' + H.painT + ' tranches par personne qui prend du foie gras. Sauce des huîtres : ' + H.echDz + ' échalote et ' + H.vinaigreDz + ' cl de vinaigre de vin rouge par douzaine. Citrons : ' + H.citronDz + ' par douzaine d’huîtres et ' + n2(H.citronSaumon) + ' par personne qui prend du saumon. Fleur de sel : ' + H.selG + ' g par personne présente.',
+      'Gâteaux apéro : ' + H.gateauxG + ' g, tomates cerises, carottes et concombre : ' + H.tomateG + ' g chacun, par personne présente.',
       'Foie gras : ' + H.foieG + ' g par personne. Saumon : ' + H.saumonG + ' g par personne.',
       'Apéro : ' + H.verres + ' verres par boisson demandée. Verre de vin, mousseux ou rosé : ' + H.clVin + ' cl. Ti Punch : ' + H.clRhum + ' cl de rhum et ' + H.citron + ' citron vert. Kir : ' + H.clCassis + ' cl de crème de cassis en plus du vin blanc. Soft ou eau pétillante : ' + H.clSoft + ' cl.',
       'Vin au repas : ' + H.clVinRepas + ' cl par personne, répartis entre ses types choisis. Les kirs comptent dans le blanc, le rosé de l’apéro dans le rosé.',
