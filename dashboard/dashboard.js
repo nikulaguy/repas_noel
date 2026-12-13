@@ -514,7 +514,7 @@
         if (!m) { return; }
         var base = m.special === 'citronSaumon' ? d.p.saumon * HYP.citronSaumon : r.pot;
         var need = rnd(Math.ceil(base / m.div / m.step - 1e-9) * m.step, m.step);
-        if (need > 0) { items.push({ key: r.label, label: m.label || r.label, unit: m.unit, step: m.step, price: m.price, rayon: m.rayon, need: need }); }
+        if (need > 0) { items.push({ key: r.label, label: m.label || r.label, unit: m.unit, step: m.step, price: m.price, rayon: m.rayon, need: need, free: /^Autres demandes/.test(cat.title) }); }
       });
     });
     rep.extras.forEach(function (x) {
@@ -563,11 +563,11 @@
     var val = valuesOf(items, fams), target = {}, rays = {}, wsum = 0, total = 0;
     fams.forEach(function (f) { wsum += f.w; rays[f.id] = {}; });
     items.forEach(function (it) {
-      total += it.need * it.price;
+      total += it.free ? assignedOf(it, fams) * it.price : it.need * it.price;
       fams.forEach(function (f) { if (((rep.a[it.key] || {})[f.id] || 0) > 0) { rays[f.id][it.rayon] = 1; } });
     });
     fams.forEach(function (f) { target[f.id] = total * f.w / wsum; });
-    items.slice().sort(function (x, y) {
+    items.filter(function (it) { return !it.free; }).sort(function (x, y) {
       return RAYONS.indexOf(x.rayon) - RAYONS.indexOf(y.rayon) || y.need * y.price - x.need * x.price;
     }).forEach(function (it) {
       var rem = rnd(it.need - assignedOf(it, fams), it.step), guard = 0;
@@ -609,7 +609,7 @@
     if (!rep.init) { autoFill(items, fams); rep.init = true; repSave(); }
     var val = valuesOf(items, fams), wsum = 0, total = 0, html = '';
     fams.forEach(function (f) { wsum += f.w; });
-    items.forEach(function (it) { total += it.need * it.price; });
+    items.forEach(function (it) { total += it.free ? assignedOf(it, fams) * it.price : it.need * it.price; });
 
     html += '<div class="table-wrap" tabindex="0" role="region" aria-label="Équilibre de la répartition"><table><thead><tr><th scope="col">Famille</th><th scope="col" class="num">Personnes</th><th scope="col" class="num">Cible</th><th scope="col" class="num">Attribué</th><th scope="col" class="num">Écart</th></tr></thead><tbody>' +
       fams.map(function (f) {
@@ -629,25 +629,27 @@
           '<select class="rep-move" aria-label="Déplacer ' + esc(it.label) + ' vers une autre famille">' + moveOptions(f.id) + '</select>' +
           '<button type="button" class="icon-btn" data-del aria-label="Retirer ' + esc(it.label) + ' de ' + esc(f.nom) + '">' + TRASH + '</button></li>';
       });
-      html += '<section class="rep-card" data-fam="' + esc(f.id) + '" aria-labelledby="rep-h-' + esc(f.id) + '"><h3 id="rep-h-' + esc(f.id) + '" tabindex="-1">' + esc(f.nom) + '</h3>' +
-        '<button type="button" class="btn btn-secondary rep-export" data-print="' + esc(f.id) + '" aria-label="Exporter la liste de ' + esc(f.nom) + '">Exporter cette liste</button>' +
+      html += '<section class="rep-card" data-fam="' + esc(f.id) + '" aria-labelledby="rep-h-' + esc(f.id) + '"><div class="rep-head"><h3 id="rep-h-' + esc(f.id) + '" tabindex="-1">' + esc(f.nom) + '</h3>' +
+        '<button type="button" class="btn btn-secondary rep-export" data-print="' + esc(f.id) + '" aria-label="Exporter la liste de ' + esc(f.nom) + '">Exporter</button></div>' +
         '<p class="rep-meta">' + f.n + (f.n > 1 ? ' personnes' : ' personne') + ' · ' + eur(val[f.id]) + ' (cible ' + eur(total * f.w / wsum) + ')</p>' +
         (lines ? '<ul class="rep-list">' + lines + '</ul>' : '<p class="muted">Rien d’attribué.</p>') + '</section>';
     });
 
-    var miss = '', extra = '';
+    var miss = '', extra = '', avail = '';
     items.forEach(function (it, i) {
       var d = rnd(it.need - assignedOf(it, fams), it.step);
       if (d > 0) {
-        miss += '<li class="rep-line" draggable="true" data-i="' + i + '" data-fam=""><span class="rep-name">' + esc(it.label) + '<small>' + esc(it.rayon) + '</small></span>' +
+        var row = '<li class="rep-line" draggable="true" data-i="' + i + '" data-fam=""><span class="rep-name">' + esc(it.label) + '<small>' + esc(it.rayon) + '</small></span>' +
           '<span class="rep-qty"><strong>' + esc(qtxt(it, d)) + '</strong></span>' +
           '<select class="rep-move" aria-label="Attribuer ' + esc(it.label) + ' à une famille">' + moveOptions('').replace('Déplacer vers…', 'Attribuer à…') + '</select></li>';
+        if (it.free) { avail += row; } else { miss += row; }
       } else if (d < 0) {
         extra += '<li>' + esc(it.label) + ' : ' + esc(qtxt(it, -d)) + ' en trop (besoin ' + esc(qtxt(it, it.need)) + ')</li>';
       }
     });
     html += '<section class="rep-card rep-card-open" data-fam="" aria-labelledby="rep-h-none"><h3 id="rep-h-none" tabindex="-1">Non attribué</h3>' +
       (miss ? '<ul class="rep-list">' + miss + '</ul>' : '<p class="muted">Tout est attribué.</p>') +
+      (avail ? '<h4>Autres demandes, à ajouter si besoin</h4><p class="muted">Saisies libres des invités, regroupées. Elles ne sont pas réparties automatiquement.</p><ul class="rep-list">' + avail + '</ul>' : '') +
       (extra ? '<h4>Quantités en trop</h4><ul class="list-plain">' + extra + '</ul>' : '') + '</section></div>';
 
     html += '<section class="cat" aria-labelledby="rep-hyp"><h3 id="rep-hyp">Règles de la répartition</h3><ul class="list-plain">' +
@@ -681,7 +683,7 @@
     });
     repCtx.items.forEach(function (it) {
       var d = rnd(it.need - assignedOf(it, repCtx.fams), it.step);
-      if (d > 0) { out.push(['Non attribué', it.label, d, it.unit, it.rayon, Math.round(d * it.price)]); }
+      if (d > 0 && !it.free) { out.push(['Non attribué', it.label, d, it.unit, it.rayon, Math.round(d * it.price)]); }
     });
     return out;
   }
@@ -893,12 +895,12 @@
     if (!famId) {
       html += '<section class="pp-page"><header class="pp-head"><p class="pp-kicker">Repas de Noël</p><h1>Qui apporte quoi</h1></header>' +
         RAYONS.map(function (r) {
-          var rr = items.filter(function (it) { return it.rayon === r; });
+          var rr = items.filter(function (it) { return it.rayon === r && (!it.free || assignedOf(it, fams) > 0); });
           return rr.length ? '<h2>' + esc(r) + '</h2><table><thead><tr><th scope="col">Produit</th><th scope="col" class="num">Total</th><th scope="col">Qui l’apporte</th></tr></thead><tbody>' +
             rr.map(function (it) {
               var who = fams.filter(function (f) { return ((rep.a[it.key] || {})[f.id] || 0) > 0; }).map(function (f) { return esc(f.nom) + ' : ' + esc(qtxt(it, rep.a[it.key][f.id])); });
               var d = rnd(it.need - assignedOf(it, fams), it.step);
-              if (d > 0) { who.push('À attribuer : ' + esc(qtxt(it, d))); }
+              if (d > 0 && !it.free) { who.push('À attribuer : ' + esc(qtxt(it, d))); }
               return '<tr><th scope="row">' + esc(it.label) + '</th><td class="num">' + esc(qtxt(it, it.need)) + '</td><td>' + who.join('<br>') + '</td></tr>';
             }).join('') + '</tbody></table>' : '';
         }).join('') + foot + '</section>';
