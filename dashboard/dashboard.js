@@ -465,7 +465,7 @@
   function rnd(v, step) { var s = String(step), d = s.indexOf('.') < 0 ? 0 : s.split('.')[1].length; return Number(v.toFixed(d)); }
   function repSay(msg) { $('#rep-status').textContent = msg; }
   function eur(v) { return '≈ ' + n2(Math.round(v)) + ' €'; }
-  var UNITS = ['kg', 'g', 'L', 'bouteilles', 'pièces', 'tranches', 'paquets', 'boîtes', 'sachets', 'portions'];
+  var UNITS = ['unités', 'g', 'kg', 'cl', 'L', 'bouteilles', 'pièces', 'tranches', 'paquets', 'boîtes', 'sachets', 'portions', 'douzaines'];
   function qtxt(it, q) {
     var u = it.unit;
     if (q < 2) { u = u.replace(/^(\S+?)s\b/, '$1').replace(/ verts$/, ' vert'); }
@@ -518,7 +518,7 @@
       });
     });
     rep.extras.forEach(function (x) {
-      items.push({ key: 'extra:' + x.id, label: x.label, unit: x.unit, step: /^(kg|L)$/.test(x.unit) ? 0.1 : 1, price: x.price > 0 ? x.price : 2, rayon: x.rayon, need: x.qty, extra: true });
+      items.push({ key: 'extra:' + x.id, label: x.label, unit: x.unit, step: (/^(kg|L)$/.test(x.unit) || x.qty % 1 !== 0) ? 0.1 : 1, price: x.price > 0 ? x.price : 2, rayon: x.rayon, need: x.qty, extra: true });
     });
     return items;
   }
@@ -662,6 +662,7 @@
 
     $('#repart').innerHTML = html;
     renderPeople();
+    fillFamSelects();
     repSig = JSON.stringify([items.map(function (i) { return [i.key, i.need]; }), fams.map(function (f) { return [f.id, f.w]; })]);
   }
 
@@ -778,6 +779,10 @@
 
   /* Ajouts : produits, familles et personnes */
 
+  function fillFamSelects() {
+    var opts = '<option value="">Non attribué</option>' + repCtx.fams.map(function (f) { return '<option value="' + esc(f.id) + '">' + esc(f.nom) + '</option>'; }).join('');
+    $$('select[name="fam"]').forEach(function (sel) { var v = sel.value; sel.innerHTML = opts; sel.value = v; if (sel.value !== v) { sel.value = ''; } });
+  }
   function allUpdate() { renderCourses(); renderRepart(); }
 
   function extrasFormHTML() {
@@ -786,7 +791,8 @@
       '<label>Produit<input type="text" name="label" required autocomplete="off"></label>' +
       '<label>Quantité<input type="number" name="qty" min="0" step="any" inputmode="decimal" required></label>' +
       '<label>Unité<select name="unit">' + UNITS.map(function (u) { return '<option>' + u + '</option>'; }).join('') + '</select></label>' +
-      '<label>Rayon<select name="rayon">' + RAYONS.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Rayon<select name="rayon">' + RAYONS.map(function (r) { return '<option' + (r === 'Épicerie et primeur' ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Attribuer à<select name="fam"><option value="">Non attribué</option></select></label>' +
       '<label>Prix indicatif par unité, en € (facultatif)<input type="number" name="price" min="0" step="any" inputmode="decimal"></label>' +
       '<button type="submit" class="btn btn-primary">Ajouter</button>' +
       '<p class="status" role="status" aria-live="polite" data-form-msg></p></form>' +
@@ -833,10 +839,13 @@
         var label = f.elements.label.value.trim(), qty = Number(f.elements.qty.value);
         if (!label) { msg.textContent = 'Indiquez le nom du produit.'; f.elements.label.focus(); return; }
         if (!(qty > 0)) { msg.textContent = 'Indiquez une quantité supérieure à 0.'; f.elements.qty.focus(); return; }
-        rep.extras.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: label, qty: qty, unit: f.elements.unit.value, rayon: f.elements.rayon.value, price: Number(f.elements.price.value) || 0 });
+        var fam = f.elements.fam.value, xid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        rep.extras.push({ id: xid, label: label, qty: qty, unit: f.elements.unit.value, rayon: f.elements.rayon.value, price: Number(f.elements.price.value) || 0 });
+        if (fam && repFams().some(function (z) { return z.id === fam; })) { rep.a['extra:' + xid] = {}; rep.a['extra:' + xid][fam] = qty; }
+        else { fam = ''; }
         repSave(); updateExtrasList(); allUpdate();
         $$('[data-extra-form]').forEach(function (x) { x.reset(); var m = x.querySelector('[data-form-msg]'); m.textContent = ''; });
-        f.querySelector('[data-form-msg]').textContent = label + ' ajouté. Dans la répartition, il est dans « Non attribué ».';
+        f.querySelector('[data-form-msg]').textContent = label + ' ajouté' + (fam ? ' et attribué à ' + famName(fam) + '.' : '. Dans la répartition, il est dans « Non attribué ».');
         f.elements.label.focus();
       } else if (f.hasAttribute('data-people-form')) {
         e.preventDefault();
