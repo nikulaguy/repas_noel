@@ -129,64 +129,213 @@
     renderSummary(all);
   }
 
-  /* Onglet Courses */
+  /* Onglet Courses : quantités à acheter (estimations) */
+
+  var HYP = {
+    charcG: 100, cornichonG: 30, oeuf: 1, foieG: 50, saumonG: 60,
+    verres: 2, clVin: 12, clRhum: 4, clCassis: 2, citron: 0.5, clSoft: 25, clVinRepas: 25,
+    btlVin: 75, btlSpirit: 70, btlSoft: 150,
+    dessert: { 'Mandarine': [2, 'pièce'], 'Litchi': [5, 'pièce'], 'Mousse au chocolat': [1, 'portion'], 'Financier': [1, 'pièce'] }
+  };
+  var NON_CHARC = ['Cornichon', 'Œuf'];
+  var NO_ANSWER = ['non', 'rien', 'aucun', 'aucune', 'ras', 'x', 'nan', 'no'];
+  var STOP = ['du', 'de', 'des', 'd', 'la', 'le', 'les', 'l', 'un', 'une', 'au', 'aux', 'a', 'en', 'avec', 'et', 'ou', 'pour', 'sans', 'svp', 'plutot', 'aussi'];
+  var SYN = { cola: 'coca', gazeuse: 'petillante', gazeux: 'petillante', petillant: 'petillante', financiers: 'financier', clementine: 'mandarine', litchis: 'litchi', lychee: 'litchi', lychees: 'litchi' };
+
+  function tokens(s) {
+    var t = String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+    var out = [];
+    t.forEach(function (w) {
+      if (!w || STOP.indexOf(w) >= 0) { return; }
+      if (w.length > 3 && /[sx]$/.test(w)) { w = w.slice(0, -1); }
+      w = SYN[w] || w;
+      if (out.indexOf(w) < 0) { out.push(w); }
+    });
+    return out.sort();
+  }
+  function lev(a, b) {
+    var prev = [], i, j;
+    for (j = 0; j <= b.length; j++) { prev[j] = j; }
+    for (i = 1; i <= a.length; i++) {
+      var cur = [i];
+      for (j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function similar(ta, tb) {
+    if (!ta.length || !tb.length) { return false; }
+    var a = ta.join(' '), b = tb.join(' ');
+    if (a === b) { return true; }
+    var len = Math.max(a.length, b.length), thr = len <= 4 ? 0 : len <= 7 ? 1 : len <= 12 ? 2 : 3;
+    if (lev(a, b) <= thr) { return true; }
+    var sub = function (x, y) { return x.length && x.every(function (w) { return y.indexOf(w) >= 0; }) && x.join('').length >= 4; };
+    return sub(ta, tb) || sub(tb, ta);
+  }
+  function splitFree(s) {
+    return String(s || '').split(/[,;\/\n+]| et | ou /i).map(function (x) { return x.trim(); }).filter(function (x) {
+      return x && NO_ANSWER.indexOf(x.toLowerCase()) < 0;
+    });
+  }
 
   function aggregate(includeUncertain) {
-    var a = { n: 0, petite: 0, grosse: 0, g: 0, types: {}, acc: {}, h6: 0, h12: 0, huitres: 0, foie: 0, saumon: 0, apero: {}, vin: {}, dessert: {}, aperoAutre: [], dessertAutre: [] };
-    var inc = function (o, k) { o[k] = (o[k] || 0) + 1; };
+    var m = state.menu;
+    var a = { n: 0, rac: {}, racSans: 0, racTot: 0, acc: {}, accPers: {}, h: 0, foie: 0, saumon: 0, apero: {}, vinCl: {}, vinSans: 0, dessert: {}, aperoFree: [], dessertFree: [] };
+    var inc = function (o, k, v) { o[k] = (o[k] || 0) + (v == null ? 1 : v); };
+    var menuTok = function (arr) { return arr.map(function (t) { return { name: t, tok: tokens(t) }; }); };
+    var aperoMenu = menuTok(m.apero.boissons.concat(m.apero.softs)), dessertMenu = menuTok(m.dessert);
+    var addFree = function (txt, menuList, bucket, free, ticked, who) {
+      splitFree(txt).forEach(function (item) {
+        var tk = tokens(item), hit = null;
+        menuList.forEach(function (mi) { if (!hit && similar(tk, mi.tok)) { hit = mi.name; } });
+        if (hit) { if (ticked.indexOf(hit) < 0) { inc(bucket, hit); } }
+        else if (tk.length) { free.push({ text: item, tok: tk, who: who }); }
+      });
+    };
     state.guests.familles.forEach(function (f) {
       peopleOf(f).forEach(function (p) {
         var r = rowOf(p.id);
         if (!r) { return; }
         if (!(r.presence === 'oui' || (includeUncertain && r.presence === 'incertain'))) { return; }
         a.n++;
-        if (r.raclette === '100 g') { a.petite++; a.g += 100; }
-        if (r.raclette === '200 g') { a.grosse++; a.g += 200; }
-        if (r.raclette === '100 g' || r.raclette === '200 g') {
-          (r.typeRaclette || []).forEach(function (t) { inc(a.types, t); });
-          (r.accessoires || []).forEach(function (t) { inc(a.acc, t); });
+        var g = r.raclette === '100 g' ? 100 : r.raclette === '200 g' ? 200 : 0;
+        if (g) {
+          a.racTot += g;
+          var ty = r.typeRaclette || [];
+          if (ty.length) { ty.forEach(function (t) { inc(a.rac, t, g / ty.length); }); } else { a.racSans += g; }
+          var ac = r.accessoires || [], ch = ac.filter(function (t) { return NON_CHARC.indexOf(t) < 0; });
+          ac.forEach(function (t) {
+            inc(a.accPers, t);
+            if (t === 'Cornichon') { inc(a.acc, t, HYP.cornichonG); }
+            else if (t === 'Œuf') { inc(a.acc, t, HYP.oeuf); }
+            else { inc(a.acc, t, HYP.charcG / ch.length); }
+          });
         }
-        var h = Number(r.huitres) || 0;
-        if (h === 6) { a.h6++; }
-        if (h === 12) { a.h12++; }
-        a.huitres += h;
+        a.h += Number(r.huitres) || 0;
         if (Number(r.foieGras) > 0) { a.foie++; }
         if (r.saumon === 'oui') { a.saumon++; }
-        (r.apero || []).forEach(function (t) { inc(a.apero, t); });
-        (r.vin || []).forEach(function (t) { inc(a.vin, t); });
-        (r.dessert || []).forEach(function (t) { inc(a.dessert, t); });
-        var who = p.prenom + ', ' + f.nom + (r.presence === 'incertain' ? ', pas encore sûr' : '');
-        if (r.aperoAutre) { a.aperoAutre.push(r.aperoAutre + ' (' + who + ')'); }
-        if (r.dessertAutre) { a.dessertAutre.push(r.dessertAutre + ' (' + who + ')'); }
+        var ap = r.apero || [], de = r.dessert || [];
+        ap.forEach(function (t) { inc(a.apero, t); });
+        de.forEach(function (t) { inc(a.dessert, t); });
+        var who = p.prenom + (r.presence === 'incertain' ? ' (pas encore sûr)' : '');
+        var unc = r.presence === 'incertain';
+        var v = r.vin;
+        if (v && v.length) {
+          var ty2 = v.filter(function (t) { return t !== 'Oui'; });
+          if (ty2.length) { ty2.forEach(function (t) { inc(a.vinCl, t, HYP.clVinRepas / ty2.length); }); } else { a.vinSans += HYP.clVinRepas; }
+        }
+        var nf = a.aperoFree.length, nd = a.dessertFree.length;
+        addFree(r.aperoAutre, aperoMenu, a.apero, a.aperoFree, ap, who);
+        addFree(r.dessertAutre, dessertMenu, a.dessert, a.dessertFree, de, who);
+        for (; nf < a.aperoFree.length; nf++) { a.aperoFree[nf].unc = unc; }
+        for (; nd < a.dessertFree.length; nd++) { a.dessertFree[nd].unc = unc; }
       });
     });
     return a;
   }
 
+  function clusters(entriesC, entriesP) {
+    var cl = [];
+    entriesP.forEach(function (e) {
+      var hit = cl.filter(function (c) { return similar(e.tok, c.tok); })[0];
+      if (!hit) { hit = { tok: e.tok, texts: [], conf: 0, pot: 0 }; cl.push(hit); }
+      hit.texts.push(e.text); hit.pot++;
+      if (!e.unc) { hit.conf++; }
+    });
+    return cl.map(function (c) {
+      var count = {}, best = c.texts[0];
+      c.texts.forEach(function (t) { var k = t.toLowerCase(); count[k] = (count[k] || 0) + 1; if (count[k] > (count[best.toLowerCase()] || 0)) { best = t; } });
+      var label = best.charAt(0).toUpperCase() + best.slice(1);
+      var uniq = c.texts.filter(function (t, i) { return c.texts.indexOf(t) === i; });
+      return { label: label, conf: c.conf, pot: c.pot, saisies: uniq };
+    });
+  }
+
+  var F = {
+    g: function (v) { return v >= 1000 ? n2(Math.round(v / 10) / 100) + ' kg' : n2(Math.round(v)) + ' g'; },
+    pcs: function (one, many) { return function (v) { var n = Math.ceil(v - 1e-9); return n2(n) + ' ' + (n > 1 ? many : one); }; },
+    litres: function (v) { return '≈ ' + n2(Math.round(v / 10) / 10) + ' L'; },
+    huitres: function (v) { return n2(v) + ' (' + n2(Math.round(v / 12 * 10) / 10) + ' douzaines)'; }
+  };
+
   function buildCourses() {
     var m = state.menu, c = aggregate(false), p = aggregate(true), cats = [];
-    var add = function (title, rows) { cats.push({ title: title, rows: rows }); };
-    var line = function (label, unit, fc, fp) { return { label: label, unit: unit, conf: fc, pot: fp }; };
-    var each = function (names, key, prefix, unit) {
-      return names.map(function (t) { return line((prefix || '') + t, unit || 'personnes', c[key][t] || 0, p[key][t] || 0); });
-    };
-    add('Raclette', [
-      line('Petites portions (100 g)', 'portions', c.petite, p.petite),
-      line('Grosses portions (200 g)', 'portions', c.grosse, p.grosse),
-      line('Raclette, total', 'kg', c.g / 1000, p.g / 1000)
-    ].concat(each(m.raclette.types, 'types', 'Type : ')).concat(each(m.raclette.accessoires, 'acc', 'Accessoire : ')));
-    add('Huîtres', [
-      line('Personnes à 6 huîtres', 'personnes', c.h6, p.h6),
-      line('Personnes à 12 huîtres', 'personnes', c.h12, p.h12),
-      line('Huîtres, total', 'pièces', c.huitres, p.huitres),
-      line('Huîtres, total', 'douzaines', c.huitres / 12, p.huitres / 12)
+    var H = HYP, pl = function (n, one, many) { return n + ' ' + (n > 1 ? many : one); }, add = function (title, rows) { rows = rows.filter(function (r) { return r.pot > 1e-9; }); cats.push({ title: title, rows: rows }); };
+    var line = function (label, cv, pv, fmt, note) { return { label: label, conf: cv || 0, pot: pv || 0, fmt: fmt, note: note || '' }; };
+    var V = function (a, k) { return (a.apero[k] || 0) * H.verres; };
+    var bt = function (cl, one, many) { return function (v) { var n = Math.ceil(v / cl - 1e-9); return n2(n) + ' ' + (n > 1 ? many : one); }; };
+    var btlVin = bt(H.btlVin, 'bouteille de 75 cl', 'bouteilles de 75 cl');
+    var btlSoft = bt(H.btlSoft, 'bouteille de 1,5 L', 'bouteilles de 1,5 L');
+    var btlSpirit = bt(H.btlSpirit, 'bouteille de 70 cl', 'bouteilles de 70 cl');
+
+    var fro = m.raclette.types.map(function (t) {
+      return line('Raclette ' + t.toLowerCase(), c.rac[t], p.rac[t], F.g, 'Portions de 100 g ou 200 g, réparties entre les types choisis par chaque personne');
+    });
+    fro.push(line('Raclette, type non précisé', c.racSans, p.racSans, F.g, 'Portions de personnes sans type choisi'));
+    fro.push(line('Raclette, total', c.racTot, p.racTot, F.g, 'Somme des portions de 100 g et 200 g'));
+    add('Fromage', fro);
+
+    add('Charcuterie et accompagnements', m.raclette.accessoires.map(function (t) {
+      var np = p.accPers[t] || 0;
+      if (t === 'Cornichon') { return line('Cornichons', c.acc[t], p.acc[t], F.g, pl(np, 'personne', 'personnes') + ' × ' + H.cornichonG + ' g'); }
+      if (t === 'Œuf') { return line('Œufs', c.acc[t], p.acc[t], F.pcs('œuf', 'œufs'), pl(np, 'personne', 'personnes') + ' × ' + H.oeuf + ' œuf'); }
+      return line(t, c.acc[t], p.acc[t], F.g, pl(np, 'personne', 'personnes') + ', ' + H.charcG + ' g de charcuterie par personne répartis entre ses choix');
+    }));
+
+    add('Huîtres', [line('Huîtres', c.h, p.h, F.huitres, 'Total des 6 ou 12 huîtres demandées')]);
+    add('Foie gras et saumon', [
+      line('Foie gras', c.foie * H.foieG, p.foie * H.foieG, F.g, pl(p.foie, 'personne', 'personnes') + ' × ' + H.foieG + ' g'),
+      line('Saumon', c.saumon * H.saumonG, p.saumon * H.saumonG, F.g, pl(p.saumon, 'personne', 'personnes') + ' × ' + H.saumonG + ' g')
     ]);
-    add('Foie gras', [line('Personnes qui en veulent', 'personnes', c.foie, p.foie)]);
-    add('Saumon', [line('Personnes qui en veulent', 'personnes', c.saumon, p.saumon)]);
-    add('Apéro', each(m.apero.boissons.concat(m.apero.softs), 'apero'));
-    add('Vin au repas', each(m.vin, 'vin'));
-    add('Desserts', each(m.dessert, 'dessert'));
+
+    var apRows = [];
+    var kir = function (a) { return V(a, 'Kir'); };
+    apRows.push(line('Crème de cassis (Kir)', kir(c) * H.clCassis, kir(p) * H.clCassis, btlSpirit, pl(p.apero['Kir'] || 0, 'demande', 'demandes') + ' × ' + H.verres + ' verres × ' + H.clCassis + ' cl'));
+    apRows.push(line('Champagne ou mousseux (soupe champenoise)', V(c, 'Soupe champenoise') * H.clVin, V(p, 'Soupe champenoise') * H.clVin, btlVin, pl(p.apero['Soupe champenoise'] || 0, 'demande', 'demandes') + ' × ' + H.verres + ' verres × ' + H.clVin + ' cl'));
+    apRows.push(line('Rhum (Ti Punch)', V(c, 'Ti Punch') * H.clRhum, V(p, 'Ti Punch') * H.clRhum, btlSpirit, pl(p.apero['Ti Punch'] || 0, 'demande', 'demandes') + ' × ' + H.verres + ' verres × ' + H.clRhum + ' cl'));
+    apRows.push(line('Citrons verts (Ti Punch)', V(c, 'Ti Punch') * H.citron, V(p, 'Ti Punch') * H.citron, F.pcs('citron vert', 'citrons verts'), n2(H.citron) + ' citron par verre'));
+    m.apero.softs.forEach(function (t) {
+      apRows.push(line(t, V(c, t) * H.clSoft, V(p, t) * H.clSoft, btlSoft, pl(p.apero[t] || 0, 'demande', 'demandes') + ' × ' + H.verres + ' verres × ' + H.clSoft + ' cl'));
+    });
+    add('Boissons de l’apéro', apRows);
+
+    var vinRows = m.vin.map(function (t) {
+      var extraC = t === 'Blanc' ? kir(c) * H.clVin : t === 'Rosé' ? V(c, 'Rosé') * H.clVin : 0;
+      var extraP = t === 'Blanc' ? kir(p) * H.clVin : t === 'Rosé' ? V(p, 'Rosé') * H.clVin : 0;
+      var note = 'Repas : ' + n2(Math.round(p.vinCl[t] || 0)) + ' cl (' + H.clVinRepas + ' cl par personne, répartis entre ses choix)';
+      if (extraP) { note += ' + apéro : ' + n2(extraP) + ' cl (' + (t === 'Blanc' ? 'Kir' : 'Rosé') + ', ' + H.verres + ' verres × ' + H.clVin + ' cl par demande)'; }
+      return line('Vin ' + t.toLowerCase(), (c.vinCl[t] || 0) + extraC, (p.vinCl[t] || 0) + extraP, btlVin, note);
+    });
+    vinRows.push(line('Vin, type non précisé', c.vinSans, p.vinSans, btlVin, 'Personnes qui veulent du vin sans avoir choisi de type'));
+    add('Vins (repas et apéro)', vinRows);
+
+    add('Desserts', m.dessert.map(function (t) {
+      var q = H.dessert[t] || [1, 'portion'];
+      return line(t, (c.dessert[t] || 0) * q[0], (p.dessert[t] || 0) * q[0], F.pcs(q[1], q[1] + 's'), pl(p.dessert[t] || 0, 'demande', 'demandes') + ' × ' + q[0] + ' ' + q[1] + (q[0] > 1 ? 's' : ''));
+    }));
+
+    var freeA = clusters(c.aperoFree, p.aperoFree).map(function (k) {
+      return line('Autre boisson : ' + k.label, k.conf * H.verres * H.clSoft, k.pot * H.verres * H.clSoft, F.litres, pl(k.pot, 'demande', 'demandes') + ' × ' + H.verres + ' verres × ' + H.clSoft + ' cl. Saisies : ' + k.saisies.join(', ') + '. Produit et format à décider');
+    });
+    var freeD = clusters(c.dessertFree, p.dessertFree).map(function (k) {
+      return line('Autre dessert : ' + k.label, k.conf, k.pot, F.pcs('portion', 'portions'), pl(k.pot, 'demande', 'demandes') + ' × 1 portion. Saisies : ' + k.saisies.join(', ') + '. Produit et format à décider');
+    });
+    add('Autres demandes (saisies libres regroupées)', freeA.concat(freeD));
     return { cats: cats, c: c, p: p };
+  }
+
+  function hypotheses() {
+    var H = HYP;
+    return [
+      'Raclette : portions de 100 g ou 200 g choisies, réparties à parts égales entre les types choisis.',
+      'Charcuterie : ' + H.charcG + ' g par personne ayant choisi du fromage, réparties entre ses charcuteries. Cornichons : ' + H.cornichonG + ' g par personne. Œufs : ' + H.oeuf + ' par personne.',
+      'Foie gras : ' + H.foieG + ' g par personne. Saumon : ' + H.saumonG + ' g par personne.',
+      'Apéro : ' + H.verres + ' verres par boisson demandée. Verre de vin, mousseux ou rosé : ' + H.clVin + ' cl. Ti Punch : ' + H.clRhum + ' cl de rhum et ' + H.citron + ' citron vert. Kir : ' + H.clCassis + ' cl de crème de cassis en plus du vin blanc. Soft ou eau pétillante : ' + H.clSoft + ' cl.',
+      'Vin au repas : ' + H.clVinRepas + ' cl par personne, répartis entre ses types choisis. Les kirs comptent dans le blanc, le rosé de l’apéro dans le rosé.',
+      'Formats : vin et mousseux ' + H.btlVin + ' cl, rhum et crème de cassis ' + H.btlSpirit + ' cl, softs 1,5 L. Les bouteilles sont arrondies au-dessus.',
+      'Desserts : Mandarine 2 pièces, Litchi 5 pièces, Mousse au chocolat 1 portion, Financier 1 pièce par demande. Les autres demandes comptent 1 portion.',
+      'Saisies libres : regroupées quand l’orthographe est proche (accents, pluriels, fautes de frappe) ou rattachées au choix de la liste qui leur ressemble.'
+    ];
   }
 
   function appareils() {
@@ -201,19 +350,18 @@
     var d = buildCourses(), html = '';
     html += '<p class="fam-meta"><span><strong>' + d.c.n + '</strong> personnes présentes</span><span><strong>' + d.p.n + '</strong> avec les pas sûrs</span></p>';
     d.cats.forEach(function (cat, i) {
+      if (!cat.rows.length) { return; }
       html += '<section class="cat" aria-labelledby="cat-' + i + '"><h3 id="cat-' + i + '">' + esc(cat.title) + '</h3><div class="table-wrap" tabindex="0" role="region" aria-label="' + esc(cat.title) + '"><table>' +
-        '<thead><tr><th scope="col">Produit</th><th scope="col">Unité</th><th scope="col" class="num">Confirmés</th><th scope="col" class="num">Avec les pas sûrs</th></tr></thead><tbody>' +
-        cat.rows.map(function (r) { return '<tr><th scope="row">' + esc(r.label) + '</th><td>' + esc(r.unit) + '</td><td class="num">' + n2(r.conf) + '</td><td class="num">' + n2(r.pot) + '</td></tr>'; }).join('') +
+        '<thead><tr><th scope="col">Produit</th><th scope="col" class="num">À acheter, confirmés</th><th scope="col" class="num">À acheter, avec les pas sûrs</th><th scope="col">Calcul</th></tr></thead><tbody>' +
+        cat.rows.map(function (r) { return '<tr><th scope="row">' + esc(r.label) + '</th><td class="num">' + esc(r.conf > 1e-9 ? r.fmt(r.conf) : '0') + '</td><td class="num">' + esc(r.fmt(r.pot)) + '</td><td>' + esc(r.note) + '</td></tr>'; }).join('') +
         '</tbody></table></div></section>';
     });
+    if (!d.cats.some(function (k) { return k.rows.length; })) { html += '<p class="muted">Aucune réponse de personne présente pour l’instant.</p>'; }
     var ap = appareils(), nbAp = ap.filter(function (x) { return x.oui; }).length;
     html += '<section class="cat" aria-labelledby="cat-app"><h3 id="cat-app">Appareils à raclette promis : ' + nbAp + ' sur ' + ap.length + ' familles</h3><ul class="list-plain">' +
       ap.map(function (x) { return '<li>' + esc(x.famille) + ' : ' + esc(x.text) + '</li>'; }).join('') + '</ul></section>';
-    var free = function (id, title, arr) {
-      return '<section class="cat" aria-labelledby="' + id + '"><h3 id="' + id + '">' + title + '</h3>' +
-        (arr.length ? '<ul class="list-plain">' + arr.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p class="muted">Aucune demande.</p>') + '</section>';
-    };
-    html += free('cat-aa', 'Autres boissons à préciser', d.p.aperoAutre) + free('cat-da', 'Autres desserts à préciser', d.p.dessertAutre);
+    html += '<section class="cat" aria-labelledby="cat-hyp"><h3 id="cat-hyp">Hypothèses de calcul</h3><ul class="list-plain">' +
+      hypotheses().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>';
     $('#courses').innerHTML = html;
   }
 
@@ -236,13 +384,11 @@
   function say(msg, kind) { var s = $('#export-status'); s.textContent = msg; s.className = 'status' + (kind ? ' ' + kind : ''); }
 
   function shoppingRows() {
-    var d = buildCourses(), rows = [['Catégorie', 'Produit', 'Unité', 'Confirmés', 'Avec les pas sûrs']];
+    var d = buildCourses(), rows = [['Catégorie', 'Produit', 'À acheter, confirmés', 'À acheter, avec les pas sûrs', 'Calcul']];
     d.cats.forEach(function (cat) {
-      cat.rows.forEach(function (r) { if (r.pot > 0) { rows.push([cat.title, r.label, r.unit, n2(r.conf), n2(r.pot)]); } });
+      cat.rows.forEach(function (r) { rows.push([cat.title, r.label, r.conf > 1e-9 ? r.fmt(r.conf) : '0', r.fmt(r.pot), r.note]); });
     });
-    appareils().forEach(function (x) { rows.push(['Appareils à raclette', x.famille, '', x.text, '']); });
-    d.p.aperoAutre.forEach(function (t) { rows.push(['À préciser', 'Autre boisson : ' + t, '', '', '']); });
-    d.p.dessertAutre.forEach(function (t) { rows.push(['À préciser', 'Autre dessert : ' + t, '', '', '']); });
+    appareils().forEach(function (x) { rows.push(['Appareils à raclette', x.famille, x.text, '', '']); });
     return rows;
   }
 
@@ -255,9 +401,8 @@
     var rows = shoppingRows().slice(1), cur = '', out = ['Liste de courses, repas de Noël (' + today() + ')'];
     rows.forEach(function (r) {
       if (r[0] !== cur) { cur = r[0]; out.push('', cur); }
-      if (r[0] === 'Appareils à raclette') { out.push('- ' + r[1] + ' : ' + r[3]); }
-      else if (r[0] === 'À préciser') { out.push('- ' + r[1]); }
-      else { out.push('- ' + r[1] + ' : ' + r[4] + ' ' + r[2] + (r[3] !== r[4] ? ' (confirmés : ' + r[3] + ')' : '')); }
+      if (r[0] === 'Appareils à raclette') { out.push('- ' + r[1] + ' : ' + r[2]); }
+      else { out.push('- ' + r[1] + ' : ' + r[3] + (r[2] !== r[3] ? ' (confirmés : ' + r[2] + ')' : '')); }
     });
     var text = out.join('\n');
     var done = function () { say('Liste copiée.', 'ok'); };

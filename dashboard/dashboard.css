@@ -41,3 +41,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .cat h3 { font-size: 20px; }
 .list-plain { margin: 0; padding-left: var(--base-4); }
 @media (max-width: 480px) { .dash-head h1 { font-size: 28px; } .tabs [role="tab"] { padding-inline: var(--base-4); } }
+
+/* Courses : colonnes alignées d'un tableau à l'autre */
+#courses table { table-layout: fixed; min-width: 640px; }
+#courses th:nth-child(1) { width: 26%; }
+#courses th:nth-child(2), #courses th:nth-child(3) { width: 17%; }
+#courses th:nth-child(4) { width: 40%; }
