@@ -47,3 +47,24 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #courses th:nth-child(1) { width: 26%; }
 #courses th:nth-child(2), #courses th:nth-child(3) { width: 17%; }
 #courses th:nth-child(4) { width: 40%; }
+
+/* Répartition */
+#repart { display: grid; gap: var(--base-6); }
+.rep-grid { display: grid; gap: var(--base-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
+.rep-card { background: var(--background-default); border: 1px solid var(--border-subtle); border-radius: var(--rounded-lg); padding: var(--base-4); display: grid; gap: var(--base-3); }
+.rep-card h3 { font-size: 18px; }
+.rep-card h3:focus-visible { outline: 3px solid var(--brand-primary); outline-offset: 2px; }
+.rep-card h4 { font-size: 16px; }
+.rep-card-open { background: var(--background-default-alt); border-style: dashed; }
+.rep-card.is-over { outline: 3px dashed var(--brand-complementary); outline-offset: 2px; }
+.rep-meta { font-size: 14px; color: var(--foreground-subtle); }
+.rep-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--base-2); }
+.rep-line { display: grid; grid-template-columns: 1fr auto; gap: var(--base-2) var(--base-3); align-items: center; padding: var(--base-3); border: 1px solid var(--border-subtle); border-radius: var(--rounded-lg); background: var(--background-default); cursor: grab; }
+.rep-line.is-dragging { opacity: .5; }
+.rep-name { font-weight: 700; display: grid; }
+.rep-name small { font-weight: 400; color: var(--foreground-subtle); font-size: 14px; }
+.rep-qty { display: inline-flex; align-items: center; gap: var(--base-2); font-size: 14px; justify-self: end; }
+.rep-q { width: 5.5em; min-height: 44px; font: inherit; padding: 0 var(--base-2); border: 1px solid var(--foreground-subtle); border-radius: var(--rounded-lg); }
+.rep-move { min-height: 44px; font: inherit; font-size: 14px; max-width: 100%; border: 1px solid var(--foreground-subtle); border-radius: var(--rounded-lg); padding: 0 var(--base-2); background: var(--background-default); }
+.rep-line .icon-btn { justify-self: end; }
+@media (prefers-reduced-motion: no-preference) { .rep-card { transition: outline-color .15s; } }

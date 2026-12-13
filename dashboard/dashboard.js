@@ -444,9 +444,313 @@
     download('reponses-noel-' + today() + '.csv', rows);
   }
 
+  /* Répartition des courses par famille */
+
+  var REP_KEY = 'noel-repartition-v1';
+  var REP_EXCL = ['calou', 'patou'];
+  var KID_W = 0.5;
+  var RAYONS = ['Fromagerie', 'Charcuterie', 'Poissonnerie', 'Vins et spiritueux', 'Boissons', 'Desserts', 'Épicerie et primeur'];
+  var PRIX_CHARC = { 'Jambon blanc': 0.4, 'Jambon cru': 0.7, 'Copa': 0.6, 'Viande des Grisons': 0.9, 'Rosette': 0.5, 'Speck': 0.7 };
+  var PRIX_RACLETTE = { 'nature': 18, 'fumée': 20, 'poivre': 20, 'truffe': 30 };
+  var PRIX_DESSERT = { 'Mandarine': 0.4, 'Litchi': 0.3, 'Mousse au chocolat': 1.2, 'Financier': 0.8 };
+  var TRASH = '<svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>';
+  var rep = { a: {}, init: false }, repCtx = { items: [], fams: [] }, repSig = '';
+
+  try { var saved = JSON.parse(localStorage.getItem(REP_KEY)); if (saved && saved.a) { rep = saved; } } catch (e) { /* stockage indisponible */ }
+  function repSave() { try { localStorage.setItem(REP_KEY, JSON.stringify(rep)); } catch (e) { /* stockage indisponible */ } }
+  function rnd(v, step) { var s = String(step), d = s.indexOf('.') < 0 ? 0 : s.split('.')[1].length; return Number(v.toFixed(d)); }
+  function repSay(msg) { $('#rep-status').textContent = msg; }
+  function eur(v) { return '≈ ' + n2(Math.round(v)) + ' €'; }
+  function qtxt(it, q) { return n2(q) + ' ' + it.unit; }
+
+  /* Unité d'achat, pas, prix indicatif (en € par unité) et rayon. Null : exclu de la répartition */
+  function repMeta(cat, label) {
+    var l = label.toLowerCase(), k;
+    if (cat === 'Huîtres' || label === 'Foie gras' || label === 'Raclette, total' || /^(Pain de mie|Échalotes|Vinaigre)/.test(label)) { return null; }
+    if (cat === 'Fromage') {
+      var pr = 20;
+      for (k in PRIX_RACLETTE) { if (l.indexOf(k) >= 0) { pr = PRIX_RACLETTE[k]; } }
+      return { unit: 'kg', div: 1000, step: 0.1, price: pr, rayon: 'Fromagerie' };
+    }
+    if (cat === 'Charcuterie et accompagnements') {
+      if (label === 'Cornichons') { return { unit: 'g', div: 1, step: 50, price: 0.006, rayon: 'Épicerie et primeur' }; }
+      if (label === 'Œufs') { return { unit: 'œufs', div: 1, step: 1, price: 0.3, rayon: 'Épicerie et primeur' }; }
+      if (label === 'Pommes de terre') { return { unit: 'kg', div: 1000, step: 0.5, price: 1.5, rayon: 'Épicerie et primeur' }; }
+      return { unit: 'tranches', div: 1, step: 1, price: PRIX_CHARC[label] || 0.6, rayon: 'Charcuterie' };
+    }
+    if (label === 'Saumon') { return { unit: 'g', div: 1, step: 50, price: 0.04, rayon: 'Poissonnerie' }; }
+    if (/^Citrons jaunes/.test(label)) { return { unit: 'citrons', div: 1, step: 1, price: 0.4, rayon: 'Épicerie et primeur', special: 'citronSaumon', label: 'Citrons jaunes (saumon)' }; }
+    if (label === 'Fleur de sel') { return { unit: 'g', div: 1, step: 5, price: 0.03, rayon: 'Épicerie et primeur' }; }
+    if (cat === 'Gâteaux apéro et crudités') { return { unit: 'g', div: 1, step: 50, price: { 'Gâteaux apéro': 0.012, 'Tomates cerises': 0.007 }[label] || 0.002, rayon: 'Épicerie et primeur' }; }
+    if (cat === 'Boissons de l’apéro') {
+      if (/^Crème de cassis/.test(label)) { return { unit: 'bouteilles de 70 cl', div: 70, step: 1, price: 12, rayon: 'Vins et spiritueux' }; }
+      if (/^Champagne/.test(label)) { return { unit: 'bouteilles de 75 cl', div: 75, step: 1, price: 12, rayon: 'Vins et spiritueux' }; }
+      if (/^Rhum/.test(label)) { return { unit: 'bouteilles de 70 cl', div: 70, step: 1, price: 20, rayon: 'Vins et spiritueux' }; }
+      if (/^Citrons verts/.test(label)) { return { unit: 'citrons verts', div: 1, step: 1, price: 0.4, rayon: 'Épicerie et primeur' }; }
+      return { unit: 'bouteilles de 1,5 L', div: 150, step: 1, price: 2, rayon: 'Boissons' };
+    }
+    if (cat === 'Vins (repas et apéro)') { return { unit: 'bouteilles de 75 cl', div: 75, step: 1, price: 7, rayon: 'Vins et spiritueux' }; }
+    if (cat === 'Desserts') { return { unit: label === 'Mousse au chocolat' ? 'portions' : 'pièces', div: 1, step: 1, price: PRIX_DESSERT[label] || 2, rayon: 'Desserts' }; }
+    if (/^Autre boisson/.test(label)) { return { unit: 'L', div: 100, step: 0.5, price: 2, rayon: 'Boissons' }; }
+    if (/^Autre dessert/.test(label)) { return { unit: 'portions', div: 1, step: 1, price: 3, rayon: 'Desserts' }; }
+    return null;
+  }
+
+  function repItems() {
+    var d = buildCourses(), items = [];
+    d.cats.forEach(function (cat) {
+      cat.rows.forEach(function (r) {
+        var m = repMeta(cat.title, r.label);
+        if (!m) { return; }
+        var base = m.special === 'citronSaumon' ? d.p.saumon * HYP.citronSaumon : r.pot;
+        var need = rnd(Math.ceil(base / m.div / m.step - 1e-9) * m.step, m.step);
+        if (need > 0) { items.push({ key: r.label, label: m.label || r.label, unit: m.unit, step: m.step, price: m.price, rayon: m.rayon, need: need }); }
+      });
+    });
+    return items;
+  }
+
+  function repFams() {
+    return state.guests.familles.filter(function (f) { return REP_EXCL.indexOf(f.id) < 0; }).map(function (f) {
+      var w = 0, n = 0;
+      peopleOf(f).forEach(function (p) {
+        var r = rowOf(p.id);
+        if (r && (r.presence === 'oui' || r.presence === 'incertain')) { n++; w += p.type === 'enfant' ? KID_W : 1; }
+      });
+      return { id: f.id, nom: f.nom, n: n, w: w };
+    }).filter(function (f) { return f.w > 0; });
+  }
+
+  function assignedOf(it, fams) {
+    var a = rep.a[it.key] || {}, s = 0;
+    fams.forEach(function (f) { s += a[f.id] || 0; });
+    return rnd(s, it.step);
+  }
+  function valuesOf(items, fams) {
+    var v = {};
+    fams.forEach(function (f) { v[f.id] = 0; });
+    items.forEach(function (it) { fams.forEach(function (f) { v[f.id] += ((rep.a[it.key] || {})[f.id] || 0) * it.price; }); });
+    return v;
+  }
+
+  /* Attribue ce qui n'est pas encore attribué : on remplit d'abord les familles les moins servies,
+     en regroupant les produits d'un même rayon chez la même famille et en évitant de couper les lignes. */
+  function autoFill(items, fams) {
+    var val = valuesOf(items, fams), target = {}, rays = {}, wsum = 0, total = 0;
+    fams.forEach(function (f) { wsum += f.w; rays[f.id] = {}; });
+    items.forEach(function (it) {
+      total += it.need * it.price;
+      fams.forEach(function (f) { if (((rep.a[it.key] || {})[f.id] || 0) > 0) { rays[f.id][it.rayon] = 1; } });
+    });
+    fams.forEach(function (f) { target[f.id] = total * f.w / wsum; });
+    items.slice().sort(function (x, y) {
+      return RAYONS.indexOf(x.rayon) - RAYONS.indexOf(y.rayon) || y.need * y.price - x.need * x.price;
+    }).forEach(function (it) {
+      var rem = rnd(it.need - assignedOf(it, fams), it.step), guard = 0;
+      while (rem > it.step / 2 && guard++ < 80) {
+        var best = null, bs = -Infinity;
+        fams.forEach(function (f) {
+          var s = target[f.id] - val[f.id] + (rays[f.id][it.rayon] ? 0.1 * target[f.id] : 0);
+          if (s > bs) { bs = s; best = f; }
+        });
+        var deficit = target[best.id] - val[best.id], q;
+        if (deficit <= 0 || rem * it.price <= deficit * 1.0) { q = rem; }
+        else { q = Math.max(it.step, Math.floor(deficit / it.price / it.step + 1e-9) * it.step); }
+        q = rnd(Math.min(q, rem), it.step);
+        rep.a[it.key] = rep.a[it.key] || {};
+        rep.a[it.key][best.id] = rnd((rep.a[it.key][best.id] || 0) + q, it.step);
+        val[best.id] += q * it.price; rays[best.id][it.rayon] = 1; rem = rnd(rem - q, it.step);
+      }
+    });
+  }
+
+  function repMove(i, from, to) {
+    var it = repCtx.items[i], a = rep.a[it.key] = rep.a[it.key] || {}, q;
+    if (from) { q = a[from] || 0; delete a[from]; }
+    else { q = rnd(it.need - assignedOf(it, repCtx.fams), it.step); }
+    if (to && q > 0) { a[to] = rnd((a[to] || 0) + q, it.step); }
+  }
+
+  function famName(id) { return (repCtx.fams.filter(function (f) { return f.id === id; })[0] || {}).nom || ''; }
+  function moveOptions(skip) {
+    return '<option value="">Déplacer vers…</option>' + repCtx.fams.filter(function (f) { return f.id !== skip; }).map(function (f) {
+      return '<option value="' + esc(f.id) + '">' + esc(f.nom) + '</option>';
+    }).join('');
+  }
+
+  function renderRepart() {
+    if (!state.guests || !state.menu) { return; }
+    var items = repItems(), fams = repFams();
+    repCtx = { items: items, fams: fams };
+    if (!rep.init) { autoFill(items, fams); rep.init = true; repSave(); }
+    var val = valuesOf(items, fams), wsum = 0, total = 0, html = '';
+    fams.forEach(function (f) { wsum += f.w; });
+    items.forEach(function (it) { total += it.need * it.price; });
+
+    html += '<div class="table-wrap" tabindex="0" role="region" aria-label="Équilibre de la répartition"><table><thead><tr><th scope="col">Famille</th><th scope="col" class="num">Personnes</th><th scope="col" class="num">Cible</th><th scope="col" class="num">Attribué</th><th scope="col" class="num">Écart</th></tr></thead><tbody>' +
+      fams.map(function (f) {
+        var t = total * f.w / wsum, e = val[f.id] - t;
+        return '<tr><th scope="row">' + esc(f.nom) + '</th><td class="num">' + f.n + '</td><td class="num">' + eur(t) + '</td><td class="num">' + eur(val[f.id]) + '</td><td class="num">' + (e >= 0 ? '+' : '') + n2(Math.round(e)) + ' €</td></tr>';
+      }).join('') + '</tbody></table></div>';
+
+    html += '<div class="rep-grid">';
+    fams.forEach(function (f) {
+      var lines = '';
+      items.forEach(function (it, i) {
+        var q = (rep.a[it.key] || {})[f.id];
+        if (!(q > 0)) { return; }
+        lines += '<li class="rep-line" draggable="true" data-i="' + i + '" data-fam="' + esc(f.id) + '">' +
+          '<span class="rep-name">' + esc(it.label) + '<small>' + esc(it.rayon) + ' · ' + eur(q * it.price) + '</small></span>' +
+          '<label class="rep-qty"><span class="sr-only">Quantité de ' + esc(it.label) + ' pour ' + esc(f.nom) + '</span><input type="number" class="rep-q" min="0" step="' + it.step + '" value="' + q + '" inputmode="decimal"> <span aria-hidden="true">' + esc(it.unit) + '</span></label>' +
+          '<select class="rep-move" aria-label="Déplacer ' + esc(it.label) + ' vers une autre famille">' + moveOptions(f.id) + '</select>' +
+          '<button type="button" class="icon-btn" data-del aria-label="Retirer ' + esc(it.label) + ' de ' + esc(f.nom) + '">' + TRASH + '</button></li>';
+      });
+      html += '<section class="rep-card" data-fam="' + esc(f.id) + '" aria-labelledby="rep-h-' + esc(f.id) + '"><h3 id="rep-h-' + esc(f.id) + '" tabindex="-1">' + esc(f.nom) + '</h3>' +
+        '<p class="rep-meta">' + f.n + (f.n > 1 ? ' personnes' : ' personne') + ' · ' + eur(val[f.id]) + ' (cible ' + eur(total * f.w / wsum) + ')</p>' +
+        (lines ? '<ul class="rep-list">' + lines + '</ul>' : '<p class="muted">Rien d’attribué.</p>') + '</section>';
+    });
+
+    var miss = '', extra = '';
+    items.forEach(function (it, i) {
+      var d = rnd(it.need - assignedOf(it, fams), it.step);
+      if (d > 0) {
+        miss += '<li class="rep-line" draggable="true" data-i="' + i + '" data-fam=""><span class="rep-name">' + esc(it.label) + '<small>' + esc(it.rayon) + '</small></span>' +
+          '<span class="rep-qty"><strong>' + esc(qtxt(it, d)) + '</strong></span>' +
+          '<select class="rep-move" aria-label="Attribuer ' + esc(it.label) + ' à une famille">' + moveOptions('').replace('Déplacer vers…', 'Attribuer à…') + '</select></li>';
+      } else if (d < 0) {
+        extra += '<li>' + esc(it.label) + ' : ' + esc(qtxt(it, -d)) + ' en trop (besoin ' + esc(qtxt(it, it.need)) + ')</li>';
+      }
+    });
+    html += '<section class="rep-card rep-card-open" data-fam="" aria-labelledby="rep-h-none"><h3 id="rep-h-none" tabindex="-1">Non attribué</h3>' +
+      (miss ? '<ul class="rep-list">' + miss + '</ul>' : '<p class="muted">Tout est attribué.</p>') +
+      (extra ? '<h4>Quantités en trop</h4><ul class="list-plain">' + extra + '</ul>' : '') + '</section></div>';
+
+    html += '<section class="cat" aria-labelledby="rep-hyp"><h3 id="rep-hyp">Règles de la répartition</h3><ul class="list-plain">' +
+      '<li>Calou et Chouchou, Patou et Dom ne sont pas dans la répartition.</li>' +
+      '<li>Huîtres, foie gras et leurs accompagnements (pain de mie, échalotes, vinaigre) sont exclus. Les citrons jaunes ne comptent que pour le saumon.</li>' +
+      '<li>Poids de chaque famille : 1 par adulte et ' + n2(KID_W) + ' par enfant, personnes présentes et pas encore sûres. La cible de chaque famille est sa part du total en valeur.</li>' +
+      '<li>La valeur utilise des prix indicatifs par produit, non sourcés, uniquement pour équilibrer. Les quantités à acheter sont celles de l’onglet Courses, colonne « avec les pas sûrs », arrondies à l’unité d’achat.</li>' +
+      '<li>Le calcul automatique regroupe les produits d’un même rayon chez la même famille et évite de couper une ligne entre plusieurs familles.</li>' +
+      '<li>Vos modifications sont enregistrées dans ce navigateur uniquement. Si les réponses changent, la différence apparaît dans « Non attribué » ou « Quantités en trop ».</li></ul></section>';
+
+    $('#repart').innerHTML = html;
+    repSig = JSON.stringify([items.map(function (i) { return [i.key, i.need]; }), fams.map(function (f) { return [f.id, f.w]; })]);
+  }
+
+  function repRefresh() {
+    var el = document.activeElement;
+    if (el && $('#repart').contains(el) && /INPUT|SELECT/.test(el.tagName)) { return; }
+    var sig = '';
+    try { sig = JSON.stringify([repItems().map(function (i) { return [i.key, i.need]; }), repFams().map(function (f) { return [f.id, f.w]; })]); } catch (e) { return; }
+    if (sig !== repSig) { renderRepart(); }
+  }
+
+  function repLines() {
+    var out = [];
+    repCtx.fams.forEach(function (f) {
+      repCtx.items.forEach(function (it) {
+        var q = (rep.a[it.key] || {})[f.id];
+        if (q > 0) { out.push([f.nom, it.label, q, it.unit, it.rayon, Math.round(q * it.price)]); }
+      });
+    });
+    repCtx.items.forEach(function (it) {
+      var d = rnd(it.need - assignedOf(it, repCtx.fams), it.step);
+      if (d > 0) { out.push(['Non attribué', it.label, d, it.unit, it.rayon, Math.round(d * it.price)]); }
+    });
+    return out;
+  }
+  function exportRepart() {
+    download('repartition-courses-noel-' + today() + '.csv', [['Famille', 'Produit', 'Quantité', 'Unité', 'Rayon', 'Prix indicatif (€)']].concat(repLines()));
+    repSay('Répartition téléchargée.');
+  }
+  function copyRepart() {
+    var cur = '', out = ['Répartition des courses, repas de Noël (' + today() + ')'], v = valuesOf(repCtx.items, repCtx.fams);
+    repLines().forEach(function (r) {
+      if (r[0] !== cur) {
+        cur = r[0];
+        var f = repCtx.fams.filter(function (x) { return x.nom === cur; })[0];
+        out.push('', cur + (f ? ' (' + eur(v[f.id]) + ')' : ''));
+      }
+      out.push('- ' + r[1] + ' : ' + n2(r[2]) + ' ' + r[3]);
+    });
+    var text = out.join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { repSay('Répartition copiée.'); }, function () {
+      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); repSay('Répartition copiée.'); } catch (e) { repSay('Copie impossible.'); }
+      ta.remove();
+    });
+  }
+
+  function bindRepart() {
+    var box = $('#repart');
+    function after(i, to, msg) {
+      repSave(); renderRepart(); repSay(msg);
+      var t = to != null && $('.rep-line[data-i="' + i + '"][data-fam="' + (to || '') + '"] input, .rep-line[data-i="' + i + '"][data-fam="' + (to || '') + '"] select', box);
+      var h = $('.rep-card[data-fam="' + (to || '') + '"] h3', box);
+      if (t) { t.focus(); } else if (h) { h.focus(); }
+    }
+    box.addEventListener('change', function (e) {
+      var li = e.target.closest('.rep-line');
+      if (!li) { return; }
+      var i = Number(li.dataset.i), from = li.dataset.fam, it = repCtx.items[i];
+      if (e.target.classList.contains('rep-q')) {
+        var q = rnd(Math.max(0, Number(e.target.value) || 0), it.step);
+        var a = rep.a[it.key] = rep.a[it.key] || {};
+        if (q > 0) { a[from] = q; } else { delete a[from]; }
+        after(i, q > 0 ? from : null, it.label + ' : ' + n2(q) + ' ' + it.unit + ' pour ' + famName(from) + '.');
+      } else if (e.target.classList.contains('rep-move') && e.target.value) {
+        var to = e.target.value;
+        repMove(i, from, to);
+        after(i, to, it.label + ' attribué à ' + famName(to) + '.');
+      }
+    });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-del]');
+      if (!b) { return; }
+      var li = b.closest('.rep-line'), i = Number(li.dataset.i);
+      repMove(i, li.dataset.fam, null);
+      after(i, null, repCtx.items[i].label + ' retiré, remis dans Non attribué.');
+    });
+    var drag = null;
+    box.addEventListener('dragstart', function (e) {
+      var li = e.target.closest && e.target.closest('.rep-line');
+      if (!li) { return; }
+      drag = { i: Number(li.dataset.i), from: li.dataset.fam };
+      li.classList.add('is-dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', String(drag.i)); } catch (x) { /* ignore */ }
+    });
+    box.addEventListener('dragend', function () { drag = null; $$('.is-dragging, .is-over', box).forEach(function (n) { n.classList.remove('is-dragging', 'is-over'); }); });
+    box.addEventListener('dragover', function (e) {
+      var c = drag && e.target.closest('.rep-card');
+      if (!c) { return; }
+      e.preventDefault();
+      $$('.is-over', box).forEach(function (n) { if (n !== c) { n.classList.remove('is-over'); } });
+      c.classList.add('is-over');
+    });
+    box.addEventListener('drop', function (e) {
+      var c = drag && e.target.closest('.rep-card');
+      if (!c) { return; }
+      e.preventDefault();
+      var to = c.dataset.fam, d = drag;
+      drag = null;
+      if (to === d.from) { c.classList.remove('is-over'); return; }
+      repMove(d.i, d.from, to || null);
+      after(d.i, to, repCtx.items[d.i].label + (to ? ' attribué à ' + famName(to) + '.' : ' remis dans Non attribué.'));
+    });
+    $('#rep-fill').addEventListener('click', function () { autoFill(repCtx.items, repCtx.fams); repSave(); renderRepart(); repSay('Le non attribué a été réparti.'); });
+    $('#rep-reset').addEventListener('click', function () {
+      if (!window.confirm('Recalculer toute la répartition ? Vos modifications manuelles seront perdues.')) { return; }
+      rep = { a: {}, init: true };
+      autoFill(repCtx.items, repCtx.fams); repSave(); renderRepart(); repSay('Répartition recalculée.');
+    });
+    $('#rep-csv').addEventListener('click', exportRepart);
+    $('#rep-copy').addEventListener('click', copyRepart);
+  }
+
   /* Rafraîchissement */
 
-  function render() { renderFamilies(); renderCourses(); }
+  function render() { renderFamilies(); renderCourses(); repRefresh(); }
 
   function refresh() {
     return apiGet().then(function (data) {
@@ -470,7 +774,7 @@
   /* Onglets */
 
   function selectTab(id, focus) {
-    ['reponses', 'courses'].forEach(function (k) {
+    ['reponses', 'courses', 'repartition'].forEach(function (k) {
       var on = k === id, t = $('#tab-' + k);
       t.setAttribute('aria-selected', on ? 'true' : 'false');
       t.tabIndex = on ? 0 : -1;
@@ -480,7 +784,7 @@
   }
 
   function bind() {
-    var tabs = ['reponses', 'courses'];
+    var tabs = ['reponses', 'courses', 'repartition'];
     tabs.forEach(function (k, i) {
       var t = $('#tab-' + k);
       t.addEventListener('click', function () { selectTab(k, false); });
@@ -495,6 +799,7 @@
         selectTab(tabs[j], true);
       });
     });
+    bindRepart();
     $('#refresh').addEventListener('click', refresh);
     $('#only-todo').addEventListener('change', renderFamilies);
     $('#export-csv').addEventListener('click', exportShopping);

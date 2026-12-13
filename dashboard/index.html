@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="preload" href="../fonts/reddit-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css?v=12">
-  <link rel="stylesheet" href="dashboard.css?v=3">
+  <link rel="stylesheet" href="dashboard.css?v=4">
 </head>
 <body class="dash">
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -32,6 +32,7 @@
     <div class="tabs" role="tablist" aria-label="Sections du tableau de bord">
       <button type="button" role="tab" id="tab-reponses" aria-controls="panel-reponses" aria-selected="true">Réponses</button>
       <button type="button" role="tab" id="tab-courses" aria-controls="panel-courses" aria-selected="false" tabindex="-1">Courses</button>
+      <button type="button" role="tab" id="tab-repartition" aria-controls="panel-repartition" aria-selected="false" tabindex="-1">Répartition</button>
     </div>
 
     <section role="tabpanel" id="panel-reponses" aria-labelledby="tab-reponses" tabindex="0">
@@ -52,9 +53,21 @@
       </div>
       <div id="courses"></div>
     </section>
+
+    <section role="tabpanel" id="panel-repartition" aria-labelledby="tab-repartition" tabindex="0" hidden>
+      <p class="notice">Répartition des courses entre les familles, proportionnelle au nombre de personnes. Modifiez les quantités, glissez une ligne vers une autre famille ou utilisez le menu « Déplacer vers ». Vos changements sont enregistrés dans ce navigateur.</p>
+      <div class="dash-tools">
+        <button type="button" class="btn btn-primary" id="rep-fill">Répartir le non attribué</button>
+        <button type="button" class="btn btn-secondary" id="rep-reset">Tout recalculer</button>
+        <button type="button" class="btn btn-secondary" id="rep-copy">Copier en texte</button>
+        <button type="button" class="btn btn-secondary" id="rep-csv">Télécharger (CSV)</button>
+        <p class="status" id="rep-status" role="status" aria-live="polite"></p>
+      </div>
+      <div id="repart"></div>
+    </section>
   </main>
 
   <script src="../config.js?v=3"></script>
-  <script src="dashboard.js?v=8"></script>
+  <script src="dashboard.js?v=9"></script>
 </body>
 </html>
