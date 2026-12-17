@@ -1,0 +1,11 @@
+.total-link { margin-top: var(--base-6); }
+.shop-group { margin-top: var(--base-6); }
+.shop-group:first-child { margin-top: 0; }
+.shop-group h3 { font-size: 20px; margin-bottom: var(--base-3); color: var(--brand-primary); }
+.shop-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--base-2); }
+.shop-item { display: flex; flex-wrap: wrap; gap: var(--base-1) var(--base-4); justify-content: space-between; align-items: baseline; padding: var(--base-3) var(--base-4); background: var(--background-default); border: 1px solid var(--border-subtle); border-radius: var(--rounded-lg); }
+.shop-name { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.shop-qty { font-weight: 700; color: var(--brand-primary); white-space: nowrap; }
+.shop-who { flex-basis: 100%; list-style: none; padding: 0; margin: var(--base-1) 0 0; display: grid; gap: var(--base-1); font-size: 14px; color: var(--foreground-subtle); }
+.shop-who .is-me { color: var(--foreground-default); }
+.section-alt + .section .shop-item, .section .shop-item { background: var(--background-default); }

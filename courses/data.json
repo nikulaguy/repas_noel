@@ -1,0 +1,403 @@
+{
+ "lignes": [
+  {
+   "rayon": "Fromagerie",
+   "produit": "Raclette nature (sur plateau)",
+   "qte": 3.2,
+   "unite": "kg",
+   "familleId": "pierre"
+  },
+  {
+   "rayon": "Fromagerie",
+   "produit": "Raclette fumée (sur plateau)",
+   "qte": 1.3,
+   "unite": "kg",
+   "familleId": "philippe"
+  },
+  {
+   "rayon": "Fromagerie",
+   "produit": "Raclette poivre (sur plateau)",
+   "qte": 0.8,
+   "unite": "kg",
+   "familleId": "philippe"
+  },
+  {
+   "rayon": "Fromagerie",
+   "produit": "Raclette truffe (sur plateau)",
+   "qte": 1.3,
+   "unite": "kg",
+   "familleId": "blandine"
+  },
+  {
+   "rayon": "Charcuterie",
+   "produit": "Jambon blanc (sur plateau)",
+   "qte": 20,
+   "unite": "tranches",
+   "familleId": "blandine"
+  },
+  {
+   "rayon": "Charcuterie",
+   "produit": "Jambon blanc (sur plateau)",
+   "qte": 20,
+   "unite": "tranches",
+   "familleId": "philippe"
+  },
+  {
+   "rayon": "Charcuterie",
+   "produit": "Jambon blanc (sur plateau)",
+   "qte": 20,
+   "unite": "tranches",
+   "familleId": "pierre"
+  },
+  {
+   "rayon": "Charcuterie",
+   "produit": "Jambon cru (sur plateau)",
+   "qte": 25,
+   "unite": "tranches",
+   "familleId": "blandine"
+  },
+  {
+   "rayon": "Charcuterie",
+   "produit": "Jambon cru (sur plateau)",
+   "qte": 25,
+   "unite": "tranches",
+   "familleId": "philippe"
+  },
+  {
+   "rayon": "Charcuterie",
+   "produit": "Copa (sur plateau)",
+   "qte": 20,
+   "unite": "tranches",
+   "familleId": "geoff"
+  },
+  {
+   "rayon": "Charcuterie",
+   "produit": "Viande des Grisons (sur plateau)",
+   "qte": 25,
+   "unite": "tranches",
+   "familleId": "geoff"
+  },
+  {
+   "rayon": "Charcuterie",
+   "produit": "Rosette (sur plateau)",
+   "qte": 25,
+   "unite": "tranches",
+   "familleId": "geoff"
+  },
+  {
+   "rayon": "Charcuterie",
+   "produit": "Speck (sur plateau)",
+   "qte": 10,
+   "unite": "tranches",
+   "familleId": "geoff"
+  },
+  {
+   "rayon": "Charcuterie",
+   "produit": "Foie gras (coupé et sur plateau)",
+   "qte": 1350,
+   "unite": "g",
+   "familleId": "patou"
+  },
+  {
+   "rayon": "Poissonnerie",
+   "produit": "Huîtres",
+   "qte": 132,
+   "unite": "huîtres",
+   "familleId": "calou"
+  },
+  {
+   "rayon": "Poissonnerie",
+   "produit": "Saumon (sur plateau)",
+   "qte": 700,
+   "unite": "g",
+   "familleId": "henri"
+  },
+  {
+   "rayon": "Poissonnerie",
+   "produit": "Saumon (sur plateau)",
+   "qte": 700,
+   "unite": "g",
+   "familleId": "joan"
+  },
+  {
+   "rayon": "Poissonnerie",
+   "produit": "Saumon (sur plateau)",
+   "qte": 700,
+   "unite": "g",
+   "familleId": "laurie"
+  },
+  {
+   "rayon": "Boulangerie",
+   "produit": "Toast pour foie gras : mix pain campagne, pain de mie etc…",
+   "qte": 54,
+   "unite": "tranches",
+   "familleId": "alix"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Œufs",
+   "qte": 24,
+   "unite": "œufs",
+   "familleId": "laurie"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Pommes de terre (déjà (bien) cuites)",
+   "qte": 2.5,
+   "unite": "kg",
+   "familleId": "rom"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Pommes de terre (déjà (bien) cuites)",
+   "qte": 2.5,
+   "unite": "kg",
+   "familleId": "alix"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Pommes de terre (déjà (bien) cuites)",
+   "qte": 2.5,
+   "unite": "kg",
+   "familleId": "gauthier"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Pommes de terre (déjà (bien) cuites)",
+   "qte": 2.5,
+   "unite": "kg",
+   "familleId": "claire"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Échalotes (sauce des huîtres)",
+   "qte": 1,
+   "unite": "pot",
+   "familleId": "henri"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Citrons jaunes (huîtres et saumon)",
+   "qte": 8,
+   "unite": "citrons",
+   "familleId": "henri"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Gâteaux apéro (sans cacahuète)",
+   "qte": 5,
+   "unite": "paquets",
+   "familleId": "rom"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Gâteaux apéro (sans cacahuète)",
+   "qte": 5,
+   "unite": "paquets",
+   "familleId": "gauthier"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "gressin",
+   "qte": 2,
+   "unite": "paquets",
+   "familleId": "claire"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "houmous et tiptiki",
+   "qte": 4,
+   "unite": "paquets",
+   "familleId": "claire"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "bonbons",
+   "qte": 5,
+   "unite": "paquets",
+   "familleId": "rom"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Tomates cerises (avec saladier)",
+   "qte": 1.5,
+   "unite": "kg",
+   "familleId": "joan"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Carottes (coupées dans un saladier)",
+   "qte": 10,
+   "unite": "pièces",
+   "familleId": "gauthier"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Concombres (coupés dans un saladier)",
+   "qte": 3,
+   "unite": "pièces",
+   "familleId": "gauthier"
+  },
+  {
+   "rayon": "Épicerie et primeur",
+   "produit": "Citrons verts (Ti Punch)",
+   "qte": 10,
+   "unite": "citrons verts",
+   "familleId": "gauthier"
+  },
+  {
+   "rayon": "Boissons",
+   "produit": "Coca zéro (frais)",
+   "qte": 6,
+   "unite": "bouteilles de 1,5 L",
+   "familleId": "guillaume"
+  },
+  {
+   "rayon": "Boissons",
+   "produit": "Ice Tea (frais)",
+   "qte": 3,
+   "unite": "bouteilles de 1,5 L",
+   "familleId": "guillaume"
+  },
+  {
+   "rayon": "Boissons",
+   "produit": "Schweppes Agrumes (frais)",
+   "qte": 2,
+   "unite": "bouteilles de 1,5 L",
+   "familleId": "guillaume"
+  },
+  {
+   "rayon": "Boissons",
+   "produit": "tourtels goût mojito (frais)",
+   "qte": 3,
+   "unite": "packs",
+   "familleId": "laurie"
+  },
+  {
+   "rayon": "Boissons",
+   "produit": "Oasis Tropical (frais)",
+   "qte": 1,
+   "unite": "bouteilles de 1,5 L",
+   "familleId": "guillaume"
+  },
+  {
+   "rayon": "Boissons",
+   "produit": "coca cherry (frais)",
+   "qte": 2,
+   "unite": "bouteilles de 1,5 L",
+   "familleId": "guillaume"
+  },
+  {
+   "rayon": "Boissons",
+   "produit": "Eau pétillante (frais)",
+   "qte": 18,
+   "unite": "bouteilles de 1,5 L",
+   "familleId": "guillaume"
+  },
+  {
+   "rayon": "Boissons",
+   "produit": "Thé/tisanes/café",
+   "qte": null,
+   "unite": "",
+   "familleId": "alix"
+  },
+  {
+   "rayon": "Vins et spiritueux",
+   "produit": "Crème de cassis (Kir)",
+   "qte": 1,
+   "unite": "bouteilles de 70 cl",
+   "familleId": "claire"
+  },
+  {
+   "rayon": "Vins et spiritueux",
+   "produit": "Champagne ou mousseux (soupe champenoise)",
+   "qte": 5,
+   "unite": "bouteilles de 75 cl",
+   "familleId": "henri"
+  },
+  {
+   "rayon": "Vins et spiritueux",
+   "produit": "Rhum (Ti Punch)",
+   "qte": 3,
+   "unite": "bouteilles de 70 cl",
+   "familleId": "claire"
+  },
+  {
+   "rayon": "Vins et spiritueux",
+   "produit": "Vin rouge",
+   "qte": 3,
+   "unite": "bouteilles de 75 cl",
+   "familleId": "blandine"
+  },
+  {
+   "rayon": "Vins et spiritueux",
+   "produit": "Vin blanc (frais)",
+   "qte": 6,
+   "unite": "bouteilles de 75 cl",
+   "familleId": "calou"
+  },
+  {
+   "rayon": "Vins et spiritueux",
+   "produit": "Vin rosé (frais)",
+   "qte": 2,
+   "unite": "bouteilles de 75 cl",
+   "familleId": "joan"
+  },
+  {
+   "rayon": "Vins et spiritueux",
+   "produit": "bieres ( bud) (frais)",
+   "qte": 2,
+   "unite": "packs de 12",
+   "familleId": "rom"
+  },
+  {
+   "rayon": "Desserts",
+   "produit": "Mandarine",
+   "qte": 35,
+   "unite": "pièces",
+   "familleId": "joan"
+  },
+  {
+   "rayon": "Desserts",
+   "produit": "Mandarine",
+   "qte": 35,
+   "unite": "pièces",
+   "familleId": "laurie"
+  },
+  {
+   "rayon": "Desserts",
+   "produit": "Litchi",
+   "qte": 60,
+   "unite": "pièces",
+   "familleId": "pierre"
+  },
+  {
+   "rayon": "Desserts",
+   "produit": "Litchi",
+   "qte": 60,
+   "unite": "pièces",
+   "familleId": "henri"
+  },
+  {
+   "rayon": "Desserts",
+   "produit": "Mousse au chocolat",
+   "qte": 31,
+   "unite": "portions",
+   "familleId": "alix"
+  },
+  {
+   "rayon": "Desserts",
+   "produit": "Flans",
+   "qte": 2,
+   "unite": "pièces",
+   "familleId": "patou"
+  },
+  {
+   "rayon": "accessoires",
+   "produit": "assiettes and co",
+   "qte": null,
+   "unite": "",
+   "familleId": "alix"
+  }
+ ]
+}
