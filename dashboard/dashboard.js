@@ -143,7 +143,7 @@
   var SYN = { cola: 'coca', gazeuse: 'petillante', gazeux: 'petillante', petillant: 'petillante', financiers: 'financier', clementine: 'mandarine', litchis: 'litchi', lychee: 'litchi', lychees: 'litchi' };
 
   function tokens(s) {
-    var t = String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+    var t = String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/(.)\1{2,}/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
     var out = [];
     t.forEach(function (w) {
       if (!w || STOP.indexOf(w) >= 0) { return; }
@@ -173,7 +173,7 @@
     return sub(ta, tb) || sub(tb, ta);
   }
   function splitFree(s) {
-    return String(s || '').split(/[,;\/\n+]| et | ou /i).map(function (x) { return x.trim(); }).filter(function (x) {
+    return String(s || '').split(/[,;\/\n+]| et | ou /i).map(function (x) { return x.replace(/[?!()]/g, ' ').replace(/\s+/g, ' ').replace(/^(ou|et)\s+/i, '').trim(); }).filter(function (x) {
       return x && NO_ANSWER.indexOf(x.toLowerCase()) < 0;
     });
   }
