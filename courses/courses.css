@@ -11,13 +11,14 @@
 .section-alt + .section .shop-item, .section .shop-item { background: var(--background-default); }
 
 /* Bouton Tricount : bleu #1746B8, pilule, texte blanc (identité Tricount) */
-.logo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-3) var(--base-4); }
-.tricount-btn { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 20px; border-radius: 9999px; background: #1746B8; color: #FFFFFF; text-decoration: none; font-weight: 500; line-height: 1; white-space: nowrap; transition: background-color .15s ease, transform .15s ease; }
+.logo-bar { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--base-4); }
+.logo-bar .logo-link { flex: 0 1 auto; min-width: 0; }
+.tricount-btn { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 22px; border-radius: 9999px; flex: none; background: #1746B8; color: #FFFFFF; text-decoration: none; font-weight: 500; line-height: 1; white-space: nowrap; transition: background-color .15s ease, transform .15s ease; }
 .tricount-btn:hover { background: #123A99; }
 .tricount-btn:active { transform: scale(.98); }
 .tricount-btn:focus-visible { outline: 3px solid #16181D; outline-offset: 3px; }
 .tricount-logo { height: 18px; width: auto; display: block; flex: none; }
-@media (max-width: 480px) { .tricount-btn { padding: 10px 16px; gap: 10px; } .tricount-logo { height: 16px; } }
+@media (max-width: 480px) { .tricount-btn { padding: 10px 18px; } .tricount-logo { height: 16px; } }
 @media (prefers-reduced-motion: reduce) { .tricount-btn { transition: none; } }
 
 /* Cases à cocher */
@@ -49,3 +50,5 @@
 .shop-who .is-ok .who-mark { background: #1E8E4E; border-color: #1E8E4E; }
 .shop-who .is-ok { color: var(--foreground-default); }
 @media (prefers-reduced-motion: reduce) { .shop-check, .shop-box, .shop-tick, .shop-item-total { transition: none; } .shop-check.just-checked, .shop-check.just-checked .shop-box, .shop-check.just-checked::after { animation: none; } }
+@media (max-width: 480px) { .is-home .logo-bar .logo-link .logo { height: 72px; } .logo-bar .logo-link .logo { height: 52px; } }
+@media (max-width: 360px) { .is-home .logo-bar .logo-link .logo { height: 52px; } .logo-bar .logo-link .logo { height: 44px; } }
