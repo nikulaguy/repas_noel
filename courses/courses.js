@@ -8,6 +8,18 @@
   function getJSON(u) { return fetch(u).then(function (r) { if (!r.ok) { throw new Error(u + ' : ' + r.status); } return r.json(); }); }
 
   var state = { guests: null, lignes: [], fam: '' };
+  var STORE = 'noel-courses-done-v1';
+  var DONE = {};
+  try { DONE = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { DONE = {}; }
+  function saveDone() { try { localStorage.setItem(STORE, JSON.stringify(DONE)); } catch (e) { /* ignore */ } }
+  function keyOf(l) { return [l.familleId, l.rayon, l.produit, l.qte, l.unite].join('|'); }
+  function isDone(l) { return !!DONE[keyOf(l)]; }
+  function doneCount(lines) { return lines.filter(isDone).length; }
+  function progressText(lines) {
+    var d = doneCount(lines), n = lines.length;
+    return d === n && n ? 'Tout est acheté' : d + ' sur ' + n + (d > 1 ? ' achetés' : ' acheté');
+  }
+  var CHECK = '<svg class="shop-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var HERO = {
     family: 'Choisissez votre famille pour voir ce que vous devez acheter.',
     mine: 'Voici ce que vous devez acheter.',
@@ -49,7 +61,8 @@
   function renderFamilies() {
     $('#families').innerHTML = state.guests.familles.map(function (f) {
       var n = linesOf(f.id).length;
-      var txt = n === 0 ? 'Rien à acheter' : n + (n > 1 ? ' produits à acheter' : ' produit à acheter');
+      var d = doneCount(linesOf(f.id));
+      var txt = n === 0 ? 'Rien à acheter' : d ? progressText(linesOf(f.id)) : n + (n > 1 ? ' produits à acheter' : ' produit à acheter');
       return '<li><button type="button" class="family-card" data-family="' + esc(f.id) + '"><span class="family-name">' + esc(f.nom) + '</span><span class="family-status">' + esc(txt) + '</span></button></li>';
     }).join('');
     $('#families').setAttribute('aria-busy', 'false');
@@ -59,11 +72,12 @@
     var f = famOf(state.fam), lines = linesOf(state.fam);
     $('#mine-title').textContent = f.nom;
     if (!lines.length) { $('#mine').innerHTML = '<p class="notice">Vous n’avez rien à acheter.</p>'; return; }
-    $('#mine').innerHTML = groupBy(lines, function (l) { return l.rayon; }).map(function (g, i) {
+    $('#mine').innerHTML = '<p class="shop-progress" id="progress" role="status">' + esc(progressText(lines)) + '</p>' + groupBy(lines, function (l) { return l.rayon; }).map(function (g, i) {
       return '<section class="shop-group" aria-labelledby="m-' + i + '"><h3 id="m-' + i + '">' + esc(cap(g.key)) + '</h3><ul class="shop-list">' +
         g.items.map(function (l) {
           var q = fmtQty(l);
-          return '<li class="shop-item"><span class="shop-name">' + esc(cap(l.produit)) + '</span>' + (q ? '<span class="shop-qty">' + esc(q) + '</span>' : '') + '</li>';
+          var on = isDone(l);
+          return '<li class="shop-item shop-check' + (on ? ' is-checked' : '') + '"><label><input type="checkbox" data-k="' + esc(keyOf(l)) + '"' + (on ? ' checked' : '') + '><span class="shop-box" aria-hidden="true">' + CHECK + '</span><span class="shop-name">' + esc(cap(l.produit)) + '</span>' + (q ? '<span class="shop-qty">' + esc(q) + '</span>' : '') + '</label></li>';
         }).join('') + '</ul></section>';
     }).join('');
   }
@@ -80,10 +94,12 @@
             var sum = Math.round(p.items.reduce(function (a, l) { return a + Number(l.qte); }, 0) * 100) / 100;
             tot = fmtQty({ qte: sum, unite: units[0] });
           }
-          return '<li class="shop-item shop-item-total"><span class="shop-name">' + esc(cap(p.key)) + '</span>' + (tot ? '<span class="shop-qty">' + esc(tot) + '</span>' : '') +
+          var allDone = p.items.every(isDone);
+          return '<li class="shop-item shop-item-total' + (allDone ? ' is-checked' : '') + '"><span class="shop-name">' + esc(cap(p.key)) + '</span>' + (tot ? '<span class="shop-qty">' + esc(tot) + '</span>' : '') +
             '<ul class="shop-who">' + p.items.map(function (l) {
               var f = famOf(l.familleId), q = fmtQty(l), me = l.familleId === state.fam;
-              return '<li' + (me ? ' class="is-me"' : '') + '>' + esc(f.nom) + (me ? ' <strong>(vous)</strong>' : '') + (q ? ' : ' + esc(q) : '') + '</li>';
+              var dn = isDone(l);
+              return '<li class="' + (me ? 'is-me ' : '') + (dn ? 'is-ok' : '') + '"><span class="who-mark" aria-hidden="true">' + (dn ? CHECK : '') + '</span><span>' + esc(f.nom) + (me ? ' <strong>(vous)</strong>' : '') + (q ? ' : ' + esc(q) : '') + '<span class="sr-only">, ' + (dn ? 'acheté' : 'pas encore acheté') + '</span></span></li>';
             }).join('') + '</ul></li>';
         }).join('') + '</ul></section>';
     }).join('');
@@ -92,9 +108,40 @@
 
   function toMine(id) { state.fam = id; try { sessionStorage.setItem('noel-courses-fam', id); } catch (e) { /* ignore */ } renderMine(); show('mine'); }
   function toTotal() { renderTotal(); show('total'); }
-  function toHome() { state.fam = ''; try { sessionStorage.removeItem('noel-courses-fam'); } catch (e) { /* ignore */ } show('family'); }
+  function toHome() { renderFamilies(); state.fam = ''; try { sessionStorage.removeItem('noel-courses-fam'); } catch (e) { /* ignore */ } show('family'); }
+
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function sparkle(li) {
+    if (REDUCED || !li.animate) { return; }
+    var w = li.offsetWidth, h = li.offsetHeight, n = 16;
+    for (var i = 0; i < n; i++) {
+      var sp = document.createElement('span'), t = Math.random() * 2 * (w + h), x, y, nx = 0, ny = 0;
+      sp.className = 'spark'; sp.setAttribute('aria-hidden', 'true');
+      if (t < w) { x = t; y = 0; ny = -1; } else if (t < w + h) { x = w; y = t - w; nx = 1; } else if (t < 2 * w + h) { x = t - w - h; y = h; ny = 1; } else { x = 0; y = t - 2 * w - h; nx = -1; }
+      var d = 18 + Math.random() * 30, s = 5 + Math.random() * 7;
+      sp.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + s + 'px;height:' + s + 'px;background:' + (i % 3 ? '#8BE8AC' : '#FFFFFF');
+      li.appendChild(sp);
+      var a = sp.animate([
+        { transform: 'translate(-50%,-50%) scale(0) rotate(0deg)', opacity: 0 },
+        { transform: 'translate(calc(-50% + ' + (nx * d * .45 + (Math.random() - .5) * 14) + 'px),calc(-50% + ' + (ny * d * .45 + (Math.random() - .5) * 14) + 'px)) scale(1) rotate(90deg)', opacity: 1, offset: .35 },
+        { transform: 'translate(calc(-50% + ' + (nx * d + (Math.random() - .5) * 24) + 'px),calc(-50% + ' + (ny * d + (Math.random() - .5) * 24) + 'px)) scale(0) rotate(240deg)', opacity: 0 }
+      ], { duration: 650 + Math.random() * 450, delay: Math.random() * 120, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
+      a.onfinish = (function (el) { return function () { el.remove(); }; })(sp);
+    }
+  }
 
   function bind() {
+    $('#mine').addEventListener('change', function (e) {
+      var inp = e.target.closest('input[data-k]');
+      if (!inp) { return; }
+      var li = inp.closest('.shop-item');
+      if (inp.checked) { DONE[inp.dataset.k] = 1; } else { delete DONE[inp.dataset.k]; }
+      saveDone();
+      li.classList.toggle('is-checked', inp.checked);
+      li.classList.remove('just-checked'); void li.offsetWidth;
+      if (inp.checked) { li.classList.add('just-checked'); sparkle(li); }
+      $('#progress').textContent = progressText(linesOf(state.fam));
+    });
     $('#families').addEventListener('click', function (e) { var b = e.target.closest('[data-family]'); if (b) { toMine(b.dataset.family); } });
     $$('[data-total]').forEach(function (b) { b.addEventListener('click', toTotal); });
     $('#back-family').addEventListener('click', toHome);

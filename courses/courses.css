@@ -19,3 +19,33 @@
 .tricount-logo { height: 18px; width: auto; display: block; flex: none; }
 @media (max-width: 480px) { .tricount-btn { padding: 10px 16px; gap: 10px; } .tricount-logo { height: 16px; } }
 @media (prefers-reduced-motion: reduce) { .tricount-btn { transition: none; } }
+
+/* Cases à cocher */
+.shop-progress { margin: 0 0 var(--base-4); font-weight: 700; color: var(--foreground-subtle); }
+.shop-check { position: relative; padding: 0; display: block; transition: border-color .35s ease, background-color .35s ease, box-shadow .35s ease; }
+.shop-check label { display: flex; align-items: center; gap: var(--base-3); padding: var(--base-3) var(--base-4); cursor: pointer; min-height: 56px; }
+.shop-check .shop-name { flex: 1; }
+.shop-check input { position: absolute; opacity: 0; width: 24px; height: 24px; left: var(--base-4); top: 50%; margin: -12px 0 0; cursor: pointer; }
+.shop-box { flex: none; width: 24px; height: 24px; border: 2px solid var(--foreground-subtle); border-radius: 8px; background: var(--background-default); display: grid; place-items: center; transition: background-color .25s ease, border-color .25s ease, transform .3s cubic-bezier(.3,1.6,.5,1); }
+.shop-tick { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .3s ease .08s; }
+.shop-check input:focus-visible + .shop-box { outline: 3px solid var(--brand-primary); outline-offset: 3px; }
+.shop-check.is-checked { border-color: #6EDC8F; background: #F3FCF6; }
+.shop-check.is-checked .shop-box { background: #1E8E4E; border-color: #1E8E4E; }
+.shop-check.is-checked .shop-tick { stroke-dashoffset: 0; }
+.shop-check.just-checked { animation: shop-glow .9s ease-out; }
+.shop-check.just-checked .shop-box { animation: shop-pop .45s cubic-bezier(.3,1.6,.5,1); }
+.shop-check.just-checked::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid #6EDC8F; pointer-events: none; animation: shop-ring .8s ease-out forwards; }
+@keyframes shop-glow { 0% { box-shadow: 0 0 0 0 rgba(110,220,143,0); } 25% { box-shadow: 0 0 18px 4px rgba(110,220,143,.75), 0 0 0 3px rgba(110,220,143,.45); } 100% { box-shadow: 0 0 0 0 rgba(110,220,143,0); } }
+@keyframes shop-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes shop-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.04, 1.25); } }
+.spark { position: absolute; pointer-events: none; z-index: 2; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+
+/* Liste complète : statut d'achat */
+.shop-item-total { transition: border-color .35s ease, background-color .35s ease; }
+.shop-item-total.is-checked { border-color: #6EDC8F; background: #F3FCF6; }
+.shop-who li { display: flex; align-items: flex-start; gap: var(--base-2); }
+.who-mark { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 6px; border: 2px solid var(--border-subtle); display: grid; place-items: center; box-sizing: border-box; }
+.who-mark .shop-tick { width: 14px; height: 14px; stroke-dashoffset: 0; }
+.shop-who .is-ok .who-mark { background: #1E8E4E; border-color: #1E8E4E; }
+.shop-who .is-ok { color: var(--foreground-default); }
+@media (prefers-reduced-motion: reduce) { .shop-check, .shop-box, .shop-tick, .shop-item-total { transition: none; } .shop-check.just-checked, .shop-check.just-checked .shop-box, .shop-check.just-checked::after { animation: none; } }
