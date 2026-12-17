@@ -8,10 +8,33 @@
   function getJSON(u) { return fetch(u).then(function (r) { if (!r.ok) { throw new Error(u + ' : ' + r.status); } return r.json(); }); }
 
   var state = { guests: null, lignes: [], fam: '' };
+  var API_URL = (window.CONFIG && window.CONFIG.API_URL) || '';
   var STORE = 'noel-courses-done-v1';
   var DONE = {};
   try { DONE = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { DONE = {}; }
   function saveDone() { try { localStorage.setItem(STORE, JSON.stringify(DONE)); } catch (e) { /* ignore */ } }
+  function post(body) {
+    return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) { throw new Error(j.error || 'erreur'); } });
+  }
+  /* Synchronise l'état coché depuis le Sheet (source de vérité) et met l'affichage à jour sans le recréer. */
+  function pull() {
+    if (!API_URL) { return Promise.resolve(); }
+    return fetch(API_URL + '?action=courses', { redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) { return; }
+      var next = {}; j.done.forEach(function (k) { next[k] = 1; });
+      if (JSON.stringify(Object.keys(next).sort()) === JSON.stringify(Object.keys(DONE).sort())) { return; }
+      DONE = next; saveDone(); applyDone();
+    }).catch(function () { /* garde l'état local */ });
+  }
+  function applyDone() {
+    $$('#mine input[data-k]').forEach(function (inp) {
+      var on = !!DONE[inp.dataset.k];
+      inp.checked = on; inp.closest('.shop-item').classList.toggle('is-checked', on);
+    });
+    if (state.fam && $('#progress')) { $('#progress').textContent = progressText(linesOf(state.fam)); }
+    if (state.guests) { renderFamilies(); if (!$('#total-section').hidden) { renderTotal(); } }
+  }
   function keyOf(l) { return [l.familleId, l.rayon, l.produit, l.qte, l.unite].join('|'); }
   function isDone(l) { return !!DONE[keyOf(l)]; }
   function doneCount(lines) { return lines.filter(isDone).length; }
@@ -106,8 +129,8 @@
     $('#total-back').textContent = state.fam ? 'Retour à ma liste' : 'Retour à l’accueil';
   }
 
-  function toMine(id) { state.fam = id; try { sessionStorage.setItem('noel-courses-fam', id); } catch (e) { /* ignore */ } renderMine(); show('mine'); }
-  function toTotal() { renderTotal(); show('total'); }
+  function toMine(id) { state.fam = id; try { sessionStorage.setItem('noel-courses-fam', id); } catch (e) { /* ignore */ } renderMine(); show('mine'); pull(); }
+  function toTotal() { renderTotal(); show('total'); pull(); }
   function toHome() { renderFamilies(); state.fam = ''; try { sessionStorage.removeItem('noel-courses-fam'); } catch (e) { /* ignore */ } show('family'); }
 
   var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -135,8 +158,15 @@
       var inp = e.target.closest('input[data-k]');
       if (!inp) { return; }
       var li = inp.closest('.shop-item');
-      if (inp.checked) { DONE[inp.dataset.k] = 1; } else { delete DONE[inp.dataset.k]; }
+      var k = inp.dataset.k, was = !inp.checked;
+      if (inp.checked) { DONE[k] = 1; } else { delete DONE[k]; }
       saveDone();
+      if (API_URL) {
+        post({ action: 'check', key: k, done: inp.checked }).then(function () { $('#save-error').hidden = true; }).catch(function () {
+          if (was) { DONE[k] = 1; } else { delete DONE[k]; }
+          saveDone(); applyDone(); $('#save-error').hidden = false;
+        });
+      }
       li.classList.toggle('is-checked', inp.checked);
       li.classList.remove('just-checked'); void li.offsetWidth;
       if (inp.checked) { li.classList.add('just-checked'); sparkle(li); }
@@ -148,6 +178,8 @@
     $('#total-back').addEventListener('click', function () { if (state.fam) { renderMine(); show('mine'); } else { show('family'); } });
     $('#logo').addEventListener('click', function (e) { e.preventDefault(); toHome(); });
     $('#retry').addEventListener('click', load);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { pull(); } });
+    setInterval(function () { if (!document.hidden) { pull(); } }, 30000);
   }
 
   /* Écran de chargement : 3 s maximum, puis apparition de haut en bas (1 s maximum) */
@@ -175,6 +207,7 @@
       state.guests = r[0]; state.lignes = r[1].lignes;
       renderFamilies();
       loaderReady();
+      pull();
     }).catch(function () { $('#load-error').hidden = false; $('#families').innerHTML = ''; loaderReady(); });
   }
 

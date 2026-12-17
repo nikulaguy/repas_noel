@@ -11,11 +11,14 @@ var SHEET_ID = '1qGGq6VhgzXydS_5vs0GSWGnA-KpF91-5_dNLbVMCX1Q';
 var REP = 'Reponses';
 var FAM = 'Familles';
 var TOT = 'Totaux';
+var COU = 'Courses';
 
 var REP_HEAD = ['id', 'familleId', 'famille', 'prenom', 'type', 'moinsDe10', 'presence', 'raclette',
   'typeRaclette', 'accessoires', 'huitres', 'foieGras', 'saumon', 'apero', 'dessert', 'dessertAutre',
   'ajoute', 'maj', 'aperoAutre', 'vin'];
 var FAM_HEAD = ['familleId', 'famille', 'appareil', 'qui', 'maj'];
+// Onglet Courses : une ligne par produit coché (cle = familleId|rayon|produit|quantité|unité).
+var COU_HEAD = ['cle', 'familleId', 'maj'];
 
 var ALLOWED = {
   presence: ['oui', 'non', 'incertain'],
@@ -111,6 +114,13 @@ function list_(s) {
 
 function doGet(e) {
   try {
+    if (e && e.parameter && e.parameter.action === 'courses') {
+      var cs = sheet_(COU, COU_HEAD), cl = cs.getLastRow(), done = [];
+      if (cl > 1) {
+        cs.getRange(2, 1, cl - 1, 1).getValues().forEach(function (r) { if (r[0]) { done.push(String(r[0])); } });
+      }
+      return json_({ ok: true, done: done });
+    }
     var rep = sheet_(REP, REP_HEAD), fam = sheet_(FAM, FAM_HEAD);
     var people = [], familles = [];
     var r = rep.getLastRow(), f = fam.getLastRow();
@@ -168,6 +178,25 @@ function doPost(e) {
         var ids = rs.getRange(2, 1, rl - 1, 1).getValues();
         for (var k = ids.length - 1; k >= 0; k--) { if (String(ids[k][0]) === rid) { rs.deleteRow(k + 2); } }
       }
+      return json_({ ok: true });
+    }
+    if (d.action === 'check') {
+      var key = String(d.key || '');
+      if (key.length > 300 || !/^[a-z0-9\-]{2,40}\|/.test(key) || /[\u0000-\u001f]/.test(key)) { return json_({ ok: false, error: 'key' }); }
+      var cs = sheet_(COU, COU_HEAD), cl = cs.getLastRow(), crow = 0;
+      if (cl > 1) {
+        var keys = cs.getRange(2, 1, cl - 1, 1).getValues();
+        for (var c = 0; c < keys.length; c++) { if (String(keys[c][0]) === key) { crow = c + 2; break; } }
+      }
+      if (d.done) {
+        if (!crow) {
+          var cnow = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd HH:mm:ss');
+          cs.getRange(cl + 1, 1, 1, COU_HEAD.length).setValues([[key, key.split('|')[0], cnow]]);
+        }
+      } else if (crow) {
+        cs.deleteRow(crow);
+      }
+      SpreadsheetApp.flush();
       return json_({ ok: true });
     }
     if (d.action !== 'save') { return json_({ ok: false, error: 'action' }); }
