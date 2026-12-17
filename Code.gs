@@ -18,7 +18,7 @@ var REP_HEAD = ['id', 'familleId', 'famille', 'prenom', 'type', 'moinsDe10', 'pr
   'ajoute', 'maj', 'aperoAutre', 'vin'];
 var FAM_HEAD = ['familleId', 'famille', 'appareil', 'qui', 'maj'];
 // Onglet Courses : une ligne par produit coché (cle = familleId|rayon|produit|quantité|unité).
-var COU_HEAD = ['cle', 'familleId', 'maj'];
+var COU_HEAD = ['cle', 'familleId', 'maj', 'prix'];
 
 var ALLOWED = {
   presence: ['oui', 'non', 'incertain'],
@@ -115,11 +115,15 @@ function list_(s) {
 function doGet(e) {
   try {
     if (e && e.parameter && e.parameter.action === 'courses') {
-      var cs = sheet_(COU, COU_HEAD), cl = cs.getLastRow(), done = [];
+      var cs = sheet_(COU, COU_HEAD), cl = cs.getLastRow(), done = [], prix = {};
       if (cl > 1) {
-        cs.getRange(2, 1, cl - 1, 1).getValues().forEach(function (r) { if (r[0]) { done.push(String(r[0])); } });
+        cs.getRange(2, 1, cl - 1, COU_HEAD.length).getValues().forEach(function (r) {
+          if (!r[0]) { return; }
+          done.push(String(r[0]));
+          if (r[3] !== '' && r[3] != null && isFinite(Number(r[3]))) { prix[String(r[0])] = Number(r[3]); }
+        });
       }
-      return json_({ ok: true, done: done });
+      return json_({ ok: true, done: done, prix: prix });
     }
     var rep = sheet_(REP, REP_HEAD), fam = sheet_(FAM, FAM_HEAD);
     var people = [], familles = [];
@@ -183,6 +187,11 @@ function doPost(e) {
     if (d.action === 'check') {
       var key = String(d.key || '');
       if (key.length > 300 || !/^[a-z0-9\-]{2,40}\|/.test(key) || /[\u0000-\u001f]/.test(key)) { return json_({ ok: false, error: 'key' }); }
+      var hasP = d.prix !== undefined, pv = '';
+      if (hasP && d.prix !== null) {
+        pv = Math.round(Number(d.prix) * 100) / 100;
+        if (!isFinite(pv) || pv < 0 || pv > 100000) { return json_({ ok: false, error: 'prix' }); }
+      }
       var cs = sheet_(COU, COU_HEAD), cl = cs.getLastRow(), crow = 0;
       if (cl > 1) {
         var keys = cs.getRange(2, 1, cl - 1, 1).getValues();
@@ -191,7 +200,9 @@ function doPost(e) {
       if (d.done) {
         if (!crow) {
           var cnow = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd HH:mm:ss');
-          cs.getRange(cl + 1, 1, 1, COU_HEAD.length).setValues([[key, key.split('|')[0], cnow]]);
+          cs.getRange(cl + 1, 1, 1, COU_HEAD.length).setValues([[key, key.split('|')[0], cnow, pv]]);
+        } else if (hasP) {
+          cs.getRange(crow, 4).setValue(pv);
         }
       } else if (crow) {
         cs.deleteRow(crow);

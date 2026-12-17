@@ -10,7 +10,7 @@
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
 
-  var state = { menu: null, guests: null, people: [], familles: [], lastOk: null, timer: null };
+  var state = { menu: null, guests: null, people: [], familles: [], lastOk: null, timer: null, cou: { done: [], prix: {} } };
   var PRES = { oui: 'Présent', non: 'Absent', incertain: 'Pas encore sûr', none: 'Sans réponse' };
 
   /* Données */
@@ -924,12 +924,108 @@
     window.print();
   }
 
+  /* Onglet Comptes : dépenses saisies par les familles, partage au prorata du nombre de personnes */
+
+  var CKEY = 'noel-comptes-v1';
+  var cpt = { pers: {}, excl: {} };
+  try { cpt = Object.assign(cpt, JSON.parse(localStorage.getItem(CKEY)) || {}); } catch (e) { /* ignore */ }
+  function cptSave() { try { localStorage.setItem(CKEY, JSON.stringify(cpt)); } catch (e) { /* ignore */ } }
+  function eur2(c) { return (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+  function comptesData() {
+    var cou = state.cou || { done: [], prix: {} };
+    var paid = {}, items = {}, noPrice = 0;
+    cou.done.forEach(function (k) {
+      var fam = k.split('|')[0], p = cou.prix[k];
+      if (p == null) { noPrice++; return; }
+      var c = Math.round(Number(p) * 100);
+      paid[fam] = (paid[fam] || 0) + c;
+      (items[fam] = items[fam] || []).push({ prod: k.split('|')[2], c: c });
+    });
+    var rows = state.guests.familles.map(function (f) {
+      var n = cpt.pers[f.id] != null ? cpt.pers[f.id] : famStats(f).n;
+      var inc = cpt.excl[f.id] == null ? (n > 0 || !!paid[f.id]) : !cpt.excl[f.id];
+      return { id: f.id, nom: f.nom, n: n, inc: inc, paid: paid[f.id] || 0, items: items[f.id] || [] };
+    });
+    var total = rows.reduce(function (a, r) { return a + r.paid; }, 0);
+    var N = rows.reduce(function (a, r) { return a + (r.inc ? r.n : 0); }, 0);
+    var left = total;
+    var inc = rows.filter(function (r) { return r.inc && r.n > 0; });
+    inc.forEach(function (r, i) {
+      r.share = i === inc.length - 1 ? left : Math.round(total * r.n / N);
+      left -= r.share;
+    });
+    rows.forEach(function (r) { if (r.share == null) { r.share = 0; } r.bal = r.paid - r.share; });
+    var cr = rows.filter(function (r) { return r.bal > 0; }).map(function (r) { return { nom: r.nom, v: r.bal }; });
+    var de = rows.filter(function (r) { return r.bal < 0; }).map(function (r) { return { nom: r.nom, v: -r.bal }; });
+    var tr = [], i = 0, j = 0;
+    while (i < de.length && j < cr.length) {
+      var m = Math.min(de[i].v, cr[j].v);
+      if (m > 0) { tr.push({ from: de[i].nom, to: cr[j].nom, v: m }); }
+      de[i].v -= m; cr[j].v -= m;
+      if (de[i].v === 0) { i++; }
+      if (cr[j].v === 0) { j++; }
+    }
+    return { rows: rows, total: total, N: N, tr: tr, noPrice: noPrice };
+  }
+  function renderComptes() {
+    if (!state.guests) { return; }
+    var box = $('#comptes');
+    if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { return; }
+    var d = comptesData(), perP = d.N ? d.total / d.N : 0;
+    var html = '<div class="summary cpt-sum"><div class="stat"><span class="stat-n">' + eur2(d.total) + '</span><span class="stat-l">Total dépensé</span></div>' +
+      '<div class="stat"><span class="stat-n">' + d.N + '</span><span class="stat-l">Personnes qui partagent</span></div>' +
+      '<div class="stat"><span class="stat-n">' + eur2(perP) + '</span><span class="stat-l">Par personne</span></div></div>' +
+      (d.noPrice ? '<p class="notice">' + d.noPrice + ' produit' + (d.noPrice > 1 ? 's cochés n’ont' : ' coché n’a') + ' pas de prix saisi. ' + (d.noPrice > 1 ? 'Ils ne sont pas comptés.' : 'Il n’est pas compté.') + '</p>' : '') +
+      '<div class="table-wrap" tabindex="0" role="region" aria-label="Comptes par famille"><table><thead><tr><th scope="col">Famille</th><th scope="col" class="num">Personnes</th><th scope="col">Partage</th><th scope="col" class="num">A payé</th><th scope="col" class="num">Sa part</th><th scope="col" class="num">Solde</th></tr></thead><tbody>' +
+      d.rows.map(function (r) {
+        return '<tr><th scope="row">' + esc(r.nom) + '</th><td class="num"><input type="number" min="0" step="1" inputmode="numeric" class="cpt-n" data-cpt-n="' + esc(r.id) + '" value="' + r.n + '" aria-label="Nombre de personnes, ' + esc(r.nom) + '"></td>' +
+          '<td><label class="choice"><input type="checkbox" data-cpt-inc="' + esc(r.id) + '"' + (r.inc ? ' checked' : '') + '><span>Inclus</span></label></td>' +
+          '<td class="num">' + eur2(r.paid) + '</td><td class="num">' + eur2(r.share) + '</td>' +
+          '<td class="num"><strong class="' + (r.bal > 0 ? 'cpt-pos' : r.bal < 0 ? 'cpt-neg' : '') + '">' + (r.bal > 0 ? '+' : '') + eur2(r.bal) + '</strong></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<h3>Qui doit combien à qui</h3>' +
+      (d.tr.length ? '<ul class="list-plain">' + d.tr.map(function (t) { return '<li><strong>' + esc(t.from) + '</strong> doit ' + eur2(t.v) + ' à <strong>' + esc(t.to) + '</strong></li>'; }).join('') + '</ul>' : '<p class="muted">Rien à régler pour le moment.</p>') +
+      '<h3>Détail des dépenses</h3>' +
+      (d.rows.filter(function (r) { return r.items.length; }).map(function (r) {
+        return '<details class="add-box"><summary>' + esc(r.nom) + ' : ' + eur2(r.paid) + '</summary><ul class="list-plain">' + r.items.map(function (x) { return '<li>' + esc(x.prod) + ' : ' + eur2(x.c) + '</li>'; }).join('') + '</ul></details>';
+      }).join('') || '<p class="muted">Aucun prix saisi pour le moment.</p>');
+    var open = $$('#comptes details').map(function (x) { return x.open; });
+    box.innerHTML = html;
+    $$('#comptes details').forEach(function (x, i) { x.open = !!open[i]; });
+    box._data = d;
+  }
+  function copyComptes() {
+    var d = comptesData(), out = ['Comptes du repas de Noël (' + today() + ')', 'Total dépensé : ' + eur2(d.total) + ' pour ' + d.N + ' personnes (' + eur2(d.N ? d.total / d.N : 0) + ' par personne)', ''];
+    d.rows.forEach(function (r) { if (r.inc || r.paid) { out.push(r.nom + ' : a payé ' + eur2(r.paid) + ', sa part ' + eur2(r.share) + ', solde ' + eur2(r.bal)); } });
+    out.push('', 'Remboursements :');
+    if (d.tr.length) { d.tr.forEach(function (t) { out.push('- ' + t.from + ' doit ' + eur2(t.v) + ' à ' + t.to); }); } else { out.push('- rien à régler'); }
+    var text = out.join('\n');
+    var ok = function () { csay('Comptes copiés.', 'ok'); }, ko = function () { csay('Erreur : copie impossible.', 'error'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(ok, ko); } else { ko(); }
+  }
+  function csay(t, kind) { var el = $('#cpt-status'); el.textContent = t; el.className = 'status' + (kind ? ' ' + kind : ''); }
+  function bindComptes() {
+    $('#cpt-copy').addEventListener('click', copyComptes);
+    $('#comptes').addEventListener('change', function (e) {
+      var n = e.target.closest('[data-cpt-n]'), c = e.target.closest('[data-cpt-inc]');
+      if (n) { cpt.pers[n.dataset.cptN] = Math.max(0, parseInt(n.value, 10) || 0); }
+      if (c) { cpt.excl[c.dataset.cptInc] = c.checked ? 0 : 1; }
+      if (n || c) { cptSave(); document.activeElement.blur(); renderComptes(); }
+    });
+  }
+
   /* Rafraîchissement */
 
-  function render() { renderFamilies(); renderCourses(); repRefresh(); }
+  function render() { renderFamilies(); renderCourses(); repRefresh(); renderComptes(); }
 
+  function fetchCou() {
+    if (!API_URL) { return Promise.resolve(state.cou); }
+    return fetch(API_URL + '?action=courses', { redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (j) { return j.ok ? { done: j.done || [], prix: j.prix || {} } : state.cou; }).catch(function () { return state.cou; });
+  }
   function refresh() {
-    return apiGet().then(function (data) {
+    return Promise.all([apiGet(), fetchCou()]).then(function (res) {
+      var data = res[0]; state.cou = res[1] || { done: [], prix: {} };
       state.people = data.people || [];
       state.familles = data.familles || [];
       state.lastOk = new Date();
@@ -950,7 +1046,7 @@
   /* Onglets */
 
   function selectTab(id, focus) {
-    ['reponses', 'courses', 'repartition'].forEach(function (k) {
+    ['reponses', 'courses', 'repartition', 'comptes'].forEach(function (k) {
       var on = k === id, t = $('#tab-' + k);
       t.setAttribute('aria-selected', on ? 'true' : 'false');
       t.tabIndex = on ? 0 : -1;
@@ -960,7 +1056,7 @@
   }
 
   function bind() {
-    var tabs = ['reponses', 'courses', 'repartition'];
+    var tabs = ['reponses', 'courses', 'repartition', 'comptes'];
     tabs.forEach(function (k, i) {
       var t = $('#tab-' + k);
       t.addEventListener('click', function () { selectTab(k, false); });
@@ -977,6 +1073,7 @@
     });
     bindRepart();
     bindAdds();
+    bindComptes();
     $('#refresh').addEventListener('click', refresh);
     $('#only-todo').addEventListener('change', renderFamilies);
     $('#export-csv').addEventListener('click', exportShopping);

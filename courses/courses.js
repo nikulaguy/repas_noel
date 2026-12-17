@@ -12,41 +12,54 @@
   var STORE = 'noel-courses-done-v1';
   var DONE = {};
   try { DONE = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { DONE = {}; }
+  var STORE_P = 'noel-courses-prix-v1';
+  var PRIX = {};
+  try { PRIX = JSON.parse(localStorage.getItem(STORE_P)) || {}; } catch (e) { PRIX = {}; }
+  function savePrix() { try { localStorage.setItem(STORE_P, JSON.stringify(PRIX)); } catch (e) { /* ignore */ } }
+  function eur(n) { return Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+  function inputVal(n) { return Number(n).toLocaleString('fr-FR', { useGrouping: false, maximumFractionDigits: 2 }); }
+  function paidText(k) { return PRIX[k] != null ? 'Payé ' + eur(PRIX[k]) + ' · Modifier' : 'Ajouter le prix payé'; }
   function saveDone() { try { localStorage.setItem(STORE, JSON.stringify(DONE)); } catch (e) { /* ignore */ } }
+  var pending = 0;
   function post(body) {
+    pending++;
     return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) { throw new Error(j.error || 'erreur'); } });
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) { throw new Error(j.error || 'erreur'); } })
+      .then(function (v) { pending--; return v; }, function (err) { pending--; throw err; });
   }
   /* Synchronise l'état coché depuis le Sheet (source de vérité) et met l'affichage à jour sans le recréer. */
   var SYNCED = 'noel-courses-synced-v1';
   function pull() {
     if (!API_URL) { return Promise.resolve(); }
     return fetch(API_URL + '?action=courses', { redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-      if (!j.ok) { return; }
-      var next = {}, first = false, valid = {};
+      if (!j.ok || pending > 0 || document.querySelector('.shop-item.is-editing')) { return; }
+      var next = {}, nextP = {}, first = false, valid = {};
       j.done.forEach(function (k) { next[k] = 1; });
+      Object.keys(j.prix || {}).forEach(function (k) { nextP[k] = Number(j.prix[k]); });
       try { first = !localStorage.getItem(SYNCED); } catch (e) { /* ignore */ }
       var chain = Promise.resolve();
       if (first) {
         /* Première synchronisation : les coches déjà faites sur cet appareil sont envoyées au Sheet, pas perdues. */
         state.lignes.forEach(function (l) { valid[keyOf(l)] = 1; });
-        Object.keys(DONE).filter(function (k) { return valid[k] && !next[k]; }).forEach(function (k) {
-          chain = chain.then(function () { return post({ action: 'check', key: k, done: true }); }).then(function () { next[k] = 1; });
+        Object.keys(DONE).filter(function (k) { return valid[k] && (!next[k] || (PRIX[k] != null && nextP[k] == null)); }).forEach(function (k) {
+          chain = chain.then(function () { return post({ action: 'check', key: k, done: true, prix: PRIX[k] != null ? PRIX[k] : undefined }); }).then(function () { next[k] = 1; if (PRIX[k] != null) { nextP[k] = PRIX[k]; } });
         });
         chain = chain.then(function () { try { localStorage.setItem(SYNCED, '1'); } catch (e) { /* ignore */ } });
       }
       return chain.then(function () {
-        if (JSON.stringify(Object.keys(next).sort()) === JSON.stringify(Object.keys(DONE).sort())) { return; }
-        DONE = next; saveDone(); applyDone();
+        var sig = function (a, b) { return JSON.stringify([Object.keys(a).sort(), Object.keys(b).sort().map(function (k) { return k + '=' + b[k]; })]); };
+        if (sig(next, nextP) === sig(DONE, PRIX)) { return; }
+        DONE = next; PRIX = nextP; saveDone(); savePrix(); applyDone();
       });
     }).catch(function () { /* garde l'état local, nouvel essai à la prochaine synchronisation */ });
   }
   function applyDone() {
     $$('#mine input[data-k]').forEach(function (inp) {
-      var on = !!DONE[inp.dataset.k];
-      inp.checked = on; inp.closest('.shop-item').classList.toggle('is-checked', on);
+      var on = !!DONE[inp.dataset.k], li = inp.closest('.shop-item');
+      inp.checked = on; li.classList.toggle('is-checked', on);
+      if (!li.classList.contains('is-editing')) { li.querySelector('.shop-paid').textContent = paidText(inp.dataset.k); }
     });
-    if (state.fam && $('#progress')) { $('#progress').textContent = progressText(linesOf(state.fam)); }
+    if (state.fam && $('#progress')) { $('#progress').textContent = progressLine(linesOf(state.fam)); }
     if (state.guests) { renderFamilies(); if (!$('#total-section').hidden) { renderTotal(); } }
   }
   function keyOf(l) { return [l.familleId, l.rayon, l.produit, l.qte, l.unite].join('|'); }
@@ -55,6 +68,10 @@
   function progressText(lines) {
     var d = doneCount(lines), n = lines.length;
     return d === n && n ? 'Tout est acheté' : d + ' sur ' + n + (d > 1 ? ' achetés' : ' acheté');
+  }
+  function progressLine(lines) {
+    var paid = lines.reduce(function (a, l) { return a + (PRIX[keyOf(l)] || 0); }, 0);
+    return progressText(lines) + (paid > 0 ? ' · ' + eur(paid) + ' dépensés' : '');
   }
   var CHECK = '<svg class="shop-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var HERO = {
@@ -105,16 +122,22 @@
     $('#families').setAttribute('aria-busy', 'false');
   }
 
+  var payN = 0;
   function renderMine() {
     var f = famOf(state.fam), lines = linesOf(state.fam);
     $('#mine-title').textContent = f.nom;
     if (!lines.length) { $('#mine').innerHTML = '<p class="notice">Vous n’avez rien à acheter.</p>'; return; }
-    $('#mine').innerHTML = '<p class="shop-progress" id="progress" role="status">' + esc(progressText(lines)) + '</p>' + groupBy(lines, function (l) { return l.rayon; }).map(function (g, i) {
+    $('#mine').innerHTML = '<p class="shop-progress" id="progress" role="status">' + esc(progressLine(lines)) + '</p>' + groupBy(lines, function (l) { return l.rayon; }).map(function (g, i) {
       return '<section class="shop-group" aria-labelledby="m-' + i + '"><h3 id="m-' + i + '">' + esc(cap(g.key)) + '</h3><ul class="shop-list">' +
         g.items.map(function (l) {
-          var q = fmtQty(l);
+          var q = fmtQty(l), k = keyOf(l), id = 'pay-' + (payN++);
           var on = isDone(l);
-          return '<li class="shop-item shop-check' + (on ? ' is-checked' : '') + '"><label><input type="checkbox" data-k="' + esc(keyOf(l)) + '"' + (on ? ' checked' : '') + '><span class="shop-box" aria-hidden="true">' + CHECK + '</span><span class="shop-name">' + esc(cap(l.produit)) + '</span>' + (q ? '<span class="shop-qty">' + esc(q) + '</span>' : '') + '</label></li>';
+          return '<li class="shop-item shop-check' + (on ? ' is-checked' : '') + '"><label><input type="checkbox" data-k="' + esc(k) + '"' + (on ? ' checked' : '') + '><span class="shop-box" aria-hidden="true">' + CHECK + '</span><span class="shop-name">' + esc(cap(l.produit)) + '</span>' + (q ? '<span class="shop-qty">' + esc(q) + '</span>' : '') + '</label>' +
+            '<div class="shop-pay"><div class="shop-pay-in"><form class="shop-pay-form" novalidate><label class="shop-pay-lab" for="' + id + '">Combien avez-vous payé ?</label>' +
+            '<div class="shop-pay-row"><div class="shop-pay-field"><span class="shop-eur" aria-hidden="true">€</span><input id="' + id + '" class="shop-pay-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="0,00" data-price="' + esc(k) + '" value="' + (PRIX[k] != null ? esc(inputVal(PRIX[k])) : '') + '"></div>' +
+            '<button type="submit" class="shop-pay-ok">Valider</button></div>' +
+            '<p class="shop-pay-hint">Validez avec le bouton du clavier ou en touchant en dehors du champ.</p></form>' +
+            '<button type="button" class="shop-paid" data-edit>' + esc(paidText(k)) + '</button></div></div></li>';
         }).join('') + '</ul></section>';
     }).join('');
   }
@@ -136,7 +159,7 @@
             '<ul class="shop-who">' + p.items.map(function (l) {
               var f = famOf(l.familleId), q = fmtQty(l), me = l.familleId === state.fam;
               var dn = isDone(l);
-              return '<li class="' + (me ? 'is-me ' : '') + (dn ? 'is-ok' : '') + '"><span class="who-mark" aria-hidden="true">' + (dn ? CHECK : '') + '</span><span>' + esc(f.nom) + (me ? ' <strong>(vous)</strong>' : '') + (q ? ' : ' + esc(q) : '') + '<span class="sr-only">, ' + (dn ? 'acheté' : 'pas encore acheté') + '</span></span></li>';
+              return '<li class="' + (me ? 'is-me ' : '') + (dn ? 'is-ok' : '') + '"><span class="who-mark" aria-hidden="true">' + (dn ? CHECK : '') + '</span><span>' + esc(f.nom) + (me ? ' <strong>(vous)</strong>' : '') + (q ? ' : ' + esc(q) : '') + (dn && PRIX[keyOf(l)] != null ? ', payé ' + esc(eur(PRIX[keyOf(l)])) : '') + '<span class="sr-only">, ' + (dn ? 'acheté' : 'pas encore acheté') + '</span></span></li>';
             }).join('') + '</ul></li>';
         }).join('') + '</ul></section>';
     }).join('');
@@ -167,25 +190,92 @@
     }
   }
 
+  function alignTop(li, smooth) {
+    var top = li.getBoundingClientRect().top + window.pageYOffset - 16;
+    window.scrollTo({ top: Math.max(0, top), behavior: smooth && !REDUCED ? 'smooth' : 'auto' });
+  }
+  function unpad() { if (!$('#mine .shop-item.is-editing')) { setTimeout(function () { if (!$('#mine .shop-item.is-editing')) { document.body.classList.remove('is-paying'); } }, 450); } }
+  function startPay(li) {
+    var inp = li.querySelector('.shop-pay-input');
+    li.classList.add('is-editing');
+    document.body.classList.add('is-paying');
+    inp.value = PRIX[inp.dataset.price] != null ? inputVal(PRIX[inp.dataset.price]) : '';
+    inp.focus({ preventScroll: true });
+    if (inp.value) { inp.select(); }
+    alignTop(li, true);
+    var vv = window.visualViewport;
+    if (vv) {
+      var re = function () { alignTop(li, false); };
+      vv.addEventListener('resize', re);
+      setTimeout(function () { vv.removeEventListener('resize', re); }, 1600);
+    }
+  }
+  function finishPay(li, inp) {
+    if (!li.classList.contains('is-editing')) { return; }
+    var k = inp.dataset.price, raw = inp.value.replace(',', '.').trim(), prev = PRIX[k], val = raw === '' || raw === '.' ? null : Math.round(parseFloat(raw) * 100) / 100;
+    if (val !== null && (!isFinite(val) || val < 0)) { val = null; }
+    li.classList.remove('is-editing');
+    if (val === null) { delete PRIX[k]; } else { PRIX[k] = val; }
+    savePrix();
+    li.querySelector('.shop-paid').textContent = paidText(k);
+    li.classList.remove('just-paid'); void li.offsetWidth; li.classList.add('just-paid');
+    $('#progress').textContent = progressLine(linesOf(state.fam));
+    unpad();
+    if (API_URL && val !== (prev == null ? null : prev)) {
+      post({ action: 'check', key: k, done: true, prix: val }).then(function () { $('#save-error').hidden = true; }).catch(function () {
+        if (prev == null) { delete PRIX[k]; } else { PRIX[k] = prev; }
+        savePrix(); applyDone(); $('#save-error').hidden = false;
+      });
+    }
+  }
+
   function bind() {
     $('#mine').addEventListener('change', function (e) {
       var inp = e.target.closest('input[data-k]');
       if (!inp) { return; }
       var li = inp.closest('.shop-item');
-      var k = inp.dataset.k, was = !inp.checked;
-      if (inp.checked) { DONE[k] = 1; } else { delete DONE[k]; }
-      saveDone();
+      var k = inp.dataset.k, was = !inp.checked, prevP = PRIX[k];
+      if (inp.checked) { DONE[k] = 1; } else { delete DONE[k]; delete PRIX[k]; }
+      saveDone(); savePrix();
       if (API_URL) {
         post({ action: 'check', key: k, done: inp.checked }).then(function () { $('#save-error').hidden = true; }).catch(function () {
-          if (was) { DONE[k] = 1; } else { delete DONE[k]; }
-          saveDone(); applyDone(); $('#save-error').hidden = false;
+          if (was) { DONE[k] = 1; if (prevP != null) { PRIX[k] = prevP; } } else { delete DONE[k]; }
+          saveDone(); savePrix(); applyDone(); $('#save-error').hidden = false;
         });
       }
       li.classList.toggle('is-checked', inp.checked);
       li.classList.remove('just-checked'); void li.offsetWidth;
-      if (inp.checked) { li.classList.add('just-checked'); sparkle(li); }
-      $('#progress').textContent = progressText(linesOf(state.fam));
+      if (inp.checked) { li.classList.add('just-checked'); sparkle(li); startPay(li); }
+      else { li.classList.remove('is-editing'); li.querySelector('.shop-pay-input').value = ''; li.querySelector('.shop-paid').textContent = paidText(k); unpad(); }
+      $('#progress').textContent = progressLine(linesOf(state.fam));
     });
+    /* Saisie du prix */
+    $('#mine').addEventListener('input', function (e) {
+      var el = e.target.closest('.shop-pay-input');
+      if (!el) { return; }
+      var v = el.value.replace(/[^\d.,]/g, '').replace('.', ',');
+      var i = v.indexOf(',');
+      if (i >= 0) { v = v.slice(0, i + 1) + v.slice(i + 1).replace(/,/g, '').slice(0, 2); }
+      if (v !== el.value) { el.value = v; }
+    });
+    $('#mine').addEventListener('submit', function (e) { e.preventDefault(); var el = e.target.querySelector('.shop-pay-input'); if (el) { el.blur(); } });
+    $('#mine').addEventListener('keydown', function (e) {
+      if (e.target.classList && e.target.classList.contains('shop-pay-input') && (e.key === 'Enter' || e.keyCode === 13)) { e.preventDefault(); e.target.blur(); }
+    });
+    $('#mine').addEventListener('mousedown', function (e) { if (e.target.closest('.shop-pay-ok')) { e.preventDefault(); } });
+    $('#mine').addEventListener('focusout', function (e) {
+      var el = e.target.closest && e.target.closest('.shop-pay-input');
+      if (el) { finishPay(el.closest('.shop-item'), el); }
+    });
+    $('#mine').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-edit]');
+      if (b) { startPay(b.closest('.shop-item')); }
+    });
+    /* iOS ne retire pas le focus en touchant une zone neutre : on le fait nous-mêmes. */
+    document.addEventListener('pointerdown', function (e) {
+      var a = document.activeElement;
+      if (a && a.classList && a.classList.contains('shop-pay-input') && !e.target.closest('.shop-pay-form')) { a.blur(); }
+    }, true);
     $('#families').addEventListener('click', function (e) { var b = e.target.closest('[data-family]'); if (b) { toMine(b.dataset.family); } });
     $$('[data-total]').forEach(function (b) { b.addEventListener('click', toTotal); });
     $('#back-family').addEventListener('click', toHome);

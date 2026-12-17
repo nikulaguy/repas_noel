@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="preload" href="../fonts/reddit-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css?v=12">
-  <link rel="stylesheet" href="dashboard.css?v=9">
+  <link rel="stylesheet" href="dashboard.css?v=11">
 </head>
 <body class="dash">
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -33,6 +33,7 @@
       <button type="button" role="tab" id="tab-reponses" aria-controls="panel-reponses" aria-selected="true">Réponses</button>
       <button type="button" role="tab" id="tab-courses" aria-controls="panel-courses" aria-selected="false" tabindex="-1">Courses</button>
       <button type="button" role="tab" id="tab-repartition" aria-controls="panel-repartition" aria-selected="false" tabindex="-1">Répartition</button>
+      <button type="button" role="tab" id="tab-comptes" aria-controls="panel-comptes" aria-selected="false" tabindex="-1">Comptes</button>
     </div>
 
     <section role="tabpanel" id="panel-reponses" aria-labelledby="tab-reponses" tabindex="0">
@@ -69,10 +70,19 @@
       <div id="rep-people"></div>
       <div id="repart"></div>
     </section>
+
+    <section role="tabpanel" id="panel-comptes" aria-labelledby="tab-comptes" tabindex="0" hidden>
+      <p class="notice">Dépenses saisies par les familles sur la page des courses. Le total est partagé au prorata du nombre de personnes. Le nombre de personnes vient des réponses (présents et pas encore sûrs) et peut être corrigé ici. Vos corrections sont enregistrées dans ce navigateur.</p>
+      <div class="dash-tools">
+        <button type="button" class="btn btn-secondary" id="cpt-copy">Copier le récapitulatif</button>
+        <p class="status" id="cpt-status" role="status" aria-live="polite"></p>
+      </div>
+      <div id="comptes"></div>
+    </section>
   </main>
 
   <div id="print-area" aria-hidden="true"></div>
   <script src="../config.js?v=3"></script>
-  <script src="dashboard.js?v=15"></script>
+  <script src="dashboard.js?v=16"></script>
 </body>
 </html>

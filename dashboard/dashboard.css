@@ -112,3 +112,17 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .rep-line .icon-btn { grid-column: 3; grid-row: 2; }
   .rep-line .rep-move { grid-column: 1 / -1; grid-row: 3; }
 }
+
+/* Comptes */
+.tabs { overflow-x: auto; }
+.tabs [role="tab"] { white-space: nowrap; }
+.cpt-sum { grid-template-columns: repeat(3, 1fr); }
+.cpt-n { width: 72px; min-height: 40px; padding: var(--base-1) var(--base-2); text-align: right; }
+.cpt-pos { color: #14643A; }
+.cpt-neg { color: #A3261A; }
+#comptes h3 { margin-top: var(--base-6); }
+#comptes .table-wrap + h3, #comptes .notice + .table-wrap { margin-top: var(--base-4); }
+#comptes details { margin-top: var(--base-2); }
+#comptes .cpt-sum { margin-bottom: var(--base-4); }
+@media (max-width: 480px) { .cpt-sum .stat-n { font-size: 24px; } }
+#comptes td, #comptes th { vertical-align: middle; }
