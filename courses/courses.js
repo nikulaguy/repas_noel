@@ -133,11 +133,11 @@
           var q = fmtQty(l), k = keyOf(l), id = 'pay-' + (payN++);
           var on = isDone(l);
           return '<li class="shop-item shop-check' + (on ? ' is-checked' : '') + '"><label><input type="checkbox" data-k="' + esc(k) + '"' + (on ? ' checked' : '') + '><span class="shop-box" aria-hidden="true">' + CHECK + '</span><span class="shop-name">' + esc(cap(l.produit)) + '</span>' + (q ? '<span class="shop-qty">' + esc(q) + '</span>' : '') + '</label>' +
-            '<div class="shop-pay"><div class="shop-pay-in"><form class="shop-pay-form" novalidate><label class="shop-pay-lab" for="' + id + '">Combien avez-vous payé ?</label>' +
+            '<div class="shop-pay"><div class="shop-pay-in"><div class="pay-sec pay-form-sec"><div class="pay-sec-in"><form class="shop-pay-form" novalidate><label class="shop-pay-lab" for="' + id + '">Combien avez-vous payé ?</label>' +
             '<div class="shop-pay-row"><div class="shop-pay-field"><span class="shop-eur" aria-hidden="true">€</span><input id="' + id + '" class="shop-pay-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="0,00" data-price="' + esc(k) + '" value="' + (PRIX[k] != null ? esc(inputVal(PRIX[k])) : '') + '"></div>' +
             '<button type="submit" class="shop-pay-ok">Valider</button></div>' +
-            '<p class="shop-pay-hint">Validez avec le bouton du clavier ou en touchant en dehors du champ.</p></form>' +
-            '<button type="button" class="shop-paid" data-edit>' + esc(paidText(k)) + '</button></div></div></li>';
+            '<p class="shop-pay-hint">Validez avec le bouton du clavier ou en touchant en dehors du champ.</p></form></div></div>' +
+            '<div class="pay-sec pay-chip-sec"><div class="pay-sec-in"><button type="button" class="shop-paid" data-edit>' + esc(paidText(k)) + '</button></div></div></div></div></li>';
         }).join('') + '</ul></section>';
     }).join('');
   }
@@ -171,14 +171,17 @@
   function toHome() { renderFamilies(); state.fam = ''; try { sessionStorage.removeItem('noel-courses-fam'); } catch (e) { /* ignore */ } show('family'); }
 
   var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function sparkle(li) {
+  function sparkle(li, target, n) {
     if (REDUCED || !li.animate) { return; }
-    var w = li.offsetWidth, h = li.offsetHeight, n = 16;
+    var lr = li.getBoundingClientRect(), tr = target ? target.getBoundingClientRect() : lr;
+    var ox = tr.left - lr.left, oy = tr.top - lr.top, w = tr.width, h = tr.height;
+    n = n || 16;
     for (var i = 0; i < n; i++) {
       var sp = document.createElement('span'), t = Math.random() * 2 * (w + h), x, y, nx = 0, ny = 0;
       sp.className = 'spark'; sp.setAttribute('aria-hidden', 'true');
       if (t < w) { x = t; y = 0; ny = -1; } else if (t < w + h) { x = w; y = t - w; nx = 1; } else if (t < 2 * w + h) { x = t - w - h; y = h; ny = 1; } else { x = 0; y = t - 2 * w - h; nx = -1; }
       var d = 18 + Math.random() * 30, s = 5 + Math.random() * 7;
+      x += ox; y += oy;
       sp.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + s + 'px;height:' + s + 'px;background:' + (i % 3 ? '#8BE8AC' : '#FFFFFF');
       li.appendChild(sp);
       var a = sp.animate([
@@ -190,9 +193,10 @@
     }
   }
 
-  function alignTop(li, smooth) {
-    var top = li.getBoundingClientRect().top + window.pageYOffset - 16;
-    window.scrollTo({ top: Math.max(0, top), behavior: smooth && !REDUCED ? 'smooth' : 'auto' });
+  function alignTop(li, onlyIfOff) {
+    var dy = li.getBoundingClientRect().top - 16;
+    if (onlyIfOff && Math.abs(dy) < 24) { return; }
+    window.scrollTo({ top: Math.max(0, window.pageYOffset + dy), behavior: REDUCED ? 'auto' : 'smooth' });
   }
   function unpad() { if (!$('#mine .shop-item.is-editing')) { setTimeout(function () { if (!$('#mine .shop-item.is-editing')) { document.body.classList.remove('is-paying'); } }, 450); } }
   function startPay(li) {
@@ -202,10 +206,10 @@
     inp.value = PRIX[inp.dataset.price] != null ? inputVal(PRIX[inp.dataset.price]) : '';
     inp.focus({ preventScroll: true });
     if (inp.value) { inp.select(); }
-    alignTop(li, true);
+    alignTop(li, false);
     var vv = window.visualViewport;
     if (vv) {
-      var re = function () { alignTop(li, false); };
+      var re = function () { alignTop(li, true); };
       vv.addEventListener('resize', re);
       setTimeout(function () { vv.removeEventListener('resize', re); }, 1600);
     }
@@ -218,7 +222,13 @@
     if (val === null) { delete PRIX[k]; } else { PRIX[k] = val; }
     savePrix();
     li.querySelector('.shop-paid').textContent = paidText(k);
-    li.classList.remove('just-paid'); void li.offsetWidth; li.classList.add('just-paid');
+    if (val !== null) {
+      /* Effet de validation : bordure qui brille et paillettes autour de la pastille, une fois le panneau refermé. */
+      setTimeout(function () {
+        li.classList.remove('just-checked', 'just-paid'); void li.offsetWidth; li.classList.add('just-paid');
+        sparkle(li, li.querySelector('.shop-paid'), 20);
+      }, 380);
+    }
     $('#progress').textContent = progressLine(linesOf(state.fam));
     unpad();
     if (API_URL && val !== (prev == null ? null : prev)) {
@@ -244,8 +254,8 @@
         });
       }
       li.classList.toggle('is-checked', inp.checked);
-      li.classList.remove('just-checked'); void li.offsetWidth;
-      if (inp.checked) { li.classList.add('just-checked'); sparkle(li); startPay(li); }
+      li.classList.remove('just-checked', 'just-paid'); void li.offsetWidth;
+      if (inp.checked) { li.classList.add('just-checked'); startPay(li); setTimeout(function () { sparkle(li, null, 18); }, 420); }
       else { li.classList.remove('is-editing'); li.querySelector('.shop-pay-input').value = ''; li.querySelector('.shop-paid').textContent = paidText(k); unpad(); }
       $('#progress').textContent = progressLine(linesOf(state.fam));
     });

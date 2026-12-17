@@ -33,9 +33,9 @@
 .shop-check.is-checked { border-color: #6EDC8F; background: #F3FCF6; }
 .shop-check.is-checked .shop-box { background: #1E8E4E; border-color: #1E8E4E; }
 .shop-check.is-checked .shop-tick { stroke-dashoffset: 0; }
-.shop-check.just-checked { animation: shop-glow .9s ease-out; }
+.shop-check.just-checked, .shop-check.just-paid { animation: shop-glow .9s ease-out; }
 .shop-check.just-checked .shop-box { animation: shop-pop .45s cubic-bezier(.3,1.6,.5,1); }
-.shop-check.just-checked::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid #6EDC8F; pointer-events: none; animation: shop-ring .8s ease-out forwards; }
+.shop-check.just-checked::after, .shop-check.just-paid::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid #6EDC8F; pointer-events: none; animation: shop-ring .8s ease-out forwards; }
 @keyframes shop-glow { 0% { box-shadow: 0 0 0 0 rgba(110,220,143,0); } 25% { box-shadow: 0 0 18px 4px rgba(110,220,143,.75), 0 0 0 3px rgba(110,220,143,.45); } 100% { box-shadow: 0 0 0 0 rgba(110,220,143,0); } }
 @keyframes shop-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @keyframes shop-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.04, 1.25); } }
@@ -49,19 +49,23 @@
 .who-mark .shop-tick { width: 14px; height: 14px; stroke-dashoffset: 0; }
 .shop-who .is-ok .who-mark { background: #1E8E4E; border-color: #1E8E4E; }
 .shop-who .is-ok { color: var(--foreground-default); }
-@media (prefers-reduced-motion: reduce) { .shop-check, .shop-box, .shop-tick, .shop-item-total { transition: none; } .shop-check.just-checked, .shop-check.just-checked .shop-box, .shop-check.just-checked::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .shop-check, .shop-box, .shop-tick, .shop-item-total { transition: none; } .shop-check.just-checked, .shop-check.just-paid, .shop-check.just-checked .shop-box, .shop-check.just-checked::after, .shop-check.just-paid::after { animation: none; } }
 @media (max-width: 480px) { .is-home .logo-bar .logo-link .logo { height: 72px; } .logo-bar .logo-link .logo { height: 52px; } }
 @media (max-width: 360px) { .is-home .logo-bar .logo-link .logo { height: 52px; } .logo-bar .logo-link .logo { height: 44px; } }
 
 /* Saisie du prix payé */
 .is-paying main { padding-bottom: 70vh; }
-.shop-check .shop-pay { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .5s cubic-bezier(.22,1.2,.36,1), visibility 0s linear .5s; }
+.shop-check .shop-pay { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .6s cubic-bezier(.32,.72,0,1), visibility 0s linear .6s; }
 .shop-check.is-checked .shop-pay { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
 .shop-pay-in { overflow: hidden; min-height: 0; padding: 0 var(--base-4); }
-.shop-check.is-checked .shop-pay-in { padding-bottom: var(--base-3); }
-.shop-pay-form { display: none; gap: var(--base-2); padding-top: var(--base-1); }
-.shop-check.is-editing .shop-pay-form { display: grid; }
-.shop-check.is-editing .shop-paid { display: none; }
+.pay-sec { display: grid; transition: grid-template-rows .6s cubic-bezier(.32,.72,0,1), visibility 0s linear .6s; }
+.pay-sec-in { overflow: hidden; min-height: 0; }
+.pay-form-sec { grid-template-rows: 0fr; visibility: hidden; }
+.pay-chip-sec { grid-template-rows: 1fr; transition: grid-template-rows .6s cubic-bezier(.32,.72,0,1), visibility 0s linear 0s; }
+.shop-check.is-editing .pay-form-sec { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.shop-check.is-editing .pay-chip-sec { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .6s cubic-bezier(.32,.72,0,1), visibility 0s linear .6s; }
+.shop-pay-form { display: grid; gap: var(--base-2); padding: var(--base-1) 4px var(--base-3); }
+.pay-chip-sec .shop-paid { margin-bottom: var(--base-3); }
 .shop-pay-lab { font-weight: 700; }
 .shop-pay-row { display: flex; gap: var(--base-3); align-items: stretch; }
 .shop-pay-field { position: relative; flex: 1; min-width: 0; }
@@ -75,17 +79,17 @@
 .shop-paid:hover { background: #D2F3DD; }
 .shop-paid:focus-visible { outline: 3px solid var(--brand-primary); outline-offset: 2px; }
 /* Animation d'apparition du champ */
-.shop-check.is-editing .shop-pay-lab, .shop-check.is-editing .shop-pay-row, .shop-check.is-editing .shop-pay-hint { animation: pay-in .55s cubic-bezier(.2,.9,.3,1.15) both; }
-.shop-check.is-editing .shop-pay-row { animation-delay: .08s; }
-.shop-check.is-editing .shop-pay-hint { animation-delay: .16s; }
+.shop-check.is-editing .shop-pay-lab, .shop-check.is-editing .shop-pay-row, .shop-check.is-editing .shop-pay-hint { animation: pay-in .6s cubic-bezier(.32,.72,0,1) both; }
+.shop-check.is-editing .shop-pay-row { animation-delay: .1s; }
+.shop-check.is-editing .shop-pay-hint { animation-delay: .2s; }
 .shop-check.is-editing .shop-eur { animation: eur-spin .8s cubic-bezier(.3,1.4,.5,1) .12s both; }
 .shop-check.is-editing .shop-pay-input { animation: pay-glow 1.4s ease-out .1s both; }
 .shop-check.just-paid .shop-paid { animation: paid-pop .5s cubic-bezier(.3,1.6,.5,1); }
-@keyframes pay-in { from { opacity: 0; transform: translateY(-14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes pay-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 @keyframes eur-spin { from { transform: rotateY(-540deg) scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pay-glow { 0% { box-shadow: 0 0 0 0 rgba(110,220,143,0); } 30% { box-shadow: 0 0 22px 6px rgba(110,220,143,.8); } 100% { box-shadow: 0 0 0 4px rgba(110,220,143,.55); } }
 @keyframes paid-pop { 0% { transform: scale(.85); opacity: .4; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .shop-check .shop-pay { transition: none; }
+  .shop-check .shop-pay, .pay-sec { transition: none; }
   .shop-check.is-editing .shop-pay-lab, .shop-check.is-editing .shop-pay-row, .shop-check.is-editing .shop-pay-hint, .shop-check.is-editing .shop-eur, .shop-check.is-editing .shop-pay-input, .shop-check.just-paid .shop-paid { animation: none; }
 }
