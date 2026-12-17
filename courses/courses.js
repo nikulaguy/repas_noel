@@ -18,14 +18,28 @@
       .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) { throw new Error(j.error || 'erreur'); } });
   }
   /* Synchronise l'état coché depuis le Sheet (source de vérité) et met l'affichage à jour sans le recréer. */
+  var SYNCED = 'noel-courses-synced-v1';
   function pull() {
     if (!API_URL) { return Promise.resolve(); }
     return fetch(API_URL + '?action=courses', { redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) { return; }
-      var next = {}; j.done.forEach(function (k) { next[k] = 1; });
-      if (JSON.stringify(Object.keys(next).sort()) === JSON.stringify(Object.keys(DONE).sort())) { return; }
-      DONE = next; saveDone(); applyDone();
-    }).catch(function () { /* garde l'état local */ });
+      var next = {}, first = false, valid = {};
+      j.done.forEach(function (k) { next[k] = 1; });
+      try { first = !localStorage.getItem(SYNCED); } catch (e) { /* ignore */ }
+      var chain = Promise.resolve();
+      if (first) {
+        /* Première synchronisation : les coches déjà faites sur cet appareil sont envoyées au Sheet, pas perdues. */
+        state.lignes.forEach(function (l) { valid[keyOf(l)] = 1; });
+        Object.keys(DONE).filter(function (k) { return valid[k] && !next[k]; }).forEach(function (k) {
+          chain = chain.then(function () { return post({ action: 'check', key: k, done: true }); }).then(function () { next[k] = 1; });
+        });
+        chain = chain.then(function () { try { localStorage.setItem(SYNCED, '1'); } catch (e) { /* ignore */ } });
+      }
+      return chain.then(function () {
+        if (JSON.stringify(Object.keys(next).sort()) === JSON.stringify(Object.keys(DONE).sort())) { return; }
+        DONE = next; saveDone(); applyDone();
+      });
+    }).catch(function () { /* garde l'état local, nouvel essai à la prochaine synchronisation */ });
   }
   function applyDone() {
     $$('#mine input[data-k]').forEach(function (inp) {
