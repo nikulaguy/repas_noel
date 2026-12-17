@@ -109,7 +109,7 @@
     var ld = $('#loader');
     if (loaderDone || !ld) { return; }
     loaderDone = true;
-    var items = $$('.hero .logo-bar, .hero .surtitle, .hero h1, .hero .subtitle, #load-error:not([hidden]), #families-title, #families > li, .total-link');
+    var items = $$('.hero .logo-bar, .hero .surtitle, .hero h1, .hero .subtitle, #load-error:not([hidden]), #families-title, #families > li, .total-link, .tricount-btn');
     var step = Math.min(70, 450 / Math.max(1, items.length - 1));
     items.forEach(function (el, i) { el.style.animationDelay = Math.round(i * step) + 'ms'; el.classList.add('rise'); });
     document.body.classList.remove('is-loading');

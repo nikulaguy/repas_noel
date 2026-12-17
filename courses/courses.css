@@ -9,3 +9,13 @@
 .shop-who { flex-basis: 100%; list-style: none; padding: 0; margin: var(--base-1) 0 0; display: grid; gap: var(--base-1); font-size: 14px; color: var(--foreground-subtle); }
 .shop-who .is-me { color: var(--foreground-default); }
 .section-alt + .section .shop-item, .section .shop-item { background: var(--background-default); }
+
+/* Bouton Tricount : bleu #1746B8, pilule, texte blanc (identité Tricount) */
+.logo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-3) var(--base-4); }
+.tricount-btn { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 20px; border-radius: 9999px; background: #1746B8; color: #FFFFFF; text-decoration: none; font-weight: 500; line-height: 1; white-space: nowrap; transition: background-color .15s ease, transform .15s ease; }
+.tricount-btn:hover { background: #123A99; }
+.tricount-btn:active { transform: scale(.98); }
+.tricount-btn:focus-visible { outline: 3px solid #16181D; outline-offset: 3px; }
+.tricount-logo { height: 18px; width: auto; display: block; flex: none; }
+@media (max-width: 480px) { .tricount-btn { padding: 10px 16px; gap: 10px; } .tricount-logo { height: 16px; } }
+@media (prefers-reduced-motion: reduce) { .tricount-btn { transition: none; } }
